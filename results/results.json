@@ -1,0 +1,736 @@
+{
+  "clean": {
+    "n_vessels": 96,
+    "n_pings": 1097,
+    "elapsed_ms": 43.63,
+    "pings_per_sec": 25141.0,
+    "config": {
+      "use_segment_crossing": true,
+      "geofence_buffer_km": 0.0,
+      "loiter_max_speed_kn": 1.5,
+      "loiter_min_minutes": 40.0,
+      "loiter_max_gap_min": 45.0,
+      "loiter_max_radius_km": 2.0,
+      "loiter_use_implied_speed": true,
+      "speed_jump_kn": 8.0,
+      "speed_min_rate_kn_per_min": 0.5,
+      "speed_min_kn": 3.0,
+      "heading_turn_deg": 70.0,
+      "heading_min_rate_deg_per_min": 4.0,
+      "heading_min_speed_kn": 3.0,
+      "gap_min_minutes": 45.0,
+      "gap_require_protected_crossing": false,
+      "kinematic_max_feasible_kn": 35.0,
+      "kinematic_speed_diff_kn": 12.0,
+      "kinematic_min_dt_min": 1.0
+    },
+    "incursion": {
+      "tp": 36,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "loitering": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "speed_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "heading_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "gap_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "macro_avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "risk_mean_by_scenario": {
+      "dark_gap": 30.07,
+      "heading_anomaly": 10.98,
+      "high_risk_port": 52.69,
+      "incursion": 26.06,
+      "loitering": 35.11,
+      "low_risk_port": 8.63,
+      "normal_transit": 8.01,
+      "speed_anomaly": 11.99
+    },
+    "risk_stats_by_scenario": {
+      "dark_gap": {
+        "mean": 30.07,
+        "std": 0.45,
+        "min": 29.42,
+        "max": 30.7
+      },
+      "heading_anomaly": {
+        "mean": 10.98,
+        "std": 0.48,
+        "min": 10.34,
+        "max": 11.72
+      },
+      "high_risk_port": {
+        "mean": 52.69,
+        "std": 3.74,
+        "min": 46.16,
+        "max": 57.09
+      },
+      "incursion": {
+        "mean": 26.05,
+        "std": 0.49,
+        "min": 25.44,
+        "max": 26.8
+      },
+      "loitering": {
+        "mean": 35.11,
+        "std": 0.46,
+        "min": 34.45,
+        "max": 35.74
+      },
+      "low_risk_port": {
+        "mean": 8.63,
+        "std": 0.27,
+        "min": 8.24,
+        "max": 9.01
+      },
+      "normal_transit": {
+        "mean": 8.01,
+        "std": 0.42,
+        "min": 7.31,
+        "max": 8.76
+      },
+      "speed_anomaly": {
+        "mean": 11.99,
+        "std": 0.4,
+        "min": 11.31,
+        "max": 12.73
+      }
+    },
+    "risk_auc_high_vs_low_port": 1.0,
+    "risk_auc_risky_vs_benign": 1.0
+  },
+  "degraded": {
+    "n_vessels": 96,
+    "n_pings": 565,
+    "elapsed_ms": 30.89,
+    "pings_per_sec": 18289.0,
+    "config": {
+      "use_segment_crossing": true,
+      "geofence_buffer_km": 0.0,
+      "loiter_max_speed_kn": 1.5,
+      "loiter_min_minutes": 40.0,
+      "loiter_max_gap_min": 45.0,
+      "loiter_max_radius_km": 2.0,
+      "loiter_use_implied_speed": true,
+      "speed_jump_kn": 8.0,
+      "speed_min_rate_kn_per_min": 0.5,
+      "speed_min_kn": 3.0,
+      "heading_turn_deg": 70.0,
+      "heading_min_rate_deg_per_min": 4.0,
+      "heading_min_speed_kn": 3.0,
+      "gap_min_minutes": 45.0,
+      "gap_require_protected_crossing": false,
+      "kinematic_max_feasible_kn": 35.0,
+      "kinematic_speed_diff_kn": 12.0,
+      "kinematic_min_dt_min": 1.0
+    },
+    "incursion": {
+      "tp": 36,
+      "fp": 0,
+      "fn": 0,
+      "tn": 60,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "loitering": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "speed_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "heading_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "gap_anomaly": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "tn": 84,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "macro_avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "risk_mean_by_scenario": {
+      "dark_gap": 30.07,
+      "heading_anomaly": 10.98,
+      "high_risk_port": 52.69,
+      "incursion": 26.06,
+      "loitering": 35.11,
+      "low_risk_port": 8.63,
+      "normal_transit": 8.01,
+      "speed_anomaly": 11.99
+    },
+    "risk_stats_by_scenario": {
+      "dark_gap": {
+        "mean": 30.07,
+        "std": 0.45,
+        "min": 29.42,
+        "max": 30.7
+      },
+      "heading_anomaly": {
+        "mean": 10.98,
+        "std": 0.48,
+        "min": 10.34,
+        "max": 11.72
+      },
+      "high_risk_port": {
+        "mean": 52.69,
+        "std": 3.74,
+        "min": 46.16,
+        "max": 57.09
+      },
+      "incursion": {
+        "mean": 26.05,
+        "std": 0.49,
+        "min": 25.44,
+        "max": 26.8
+      },
+      "loitering": {
+        "mean": 35.11,
+        "std": 0.46,
+        "min": 34.45,
+        "max": 35.74
+      },
+      "low_risk_port": {
+        "mean": 8.63,
+        "std": 0.27,
+        "min": 8.24,
+        "max": 9.01
+      },
+      "normal_transit": {
+        "mean": 8.01,
+        "std": 0.42,
+        "min": 7.31,
+        "max": 8.76
+      },
+      "speed_anomaly": {
+        "mean": 11.99,
+        "std": 0.4,
+        "min": 11.31,
+        "max": 12.73
+      }
+    },
+    "risk_auc_high_vs_low_port": 1.0,
+    "risk_auc_risky_vs_benign": 1.0
+  },
+  "heldout_clean": {
+    "n_vessels": 120,
+    "n_pings": 840,
+    "elapsed_ms": 32.72,
+    "pings_per_sec": 25671.0,
+    "config": {
+      "use_segment_crossing": true,
+      "geofence_buffer_km": 0.0,
+      "loiter_max_speed_kn": 1.5,
+      "loiter_min_minutes": 40.0,
+      "loiter_max_gap_min": 45.0,
+      "loiter_max_radius_km": 2.0,
+      "loiter_use_implied_speed": true,
+      "speed_jump_kn": 8.0,
+      "speed_min_rate_kn_per_min": 0.5,
+      "speed_min_kn": 3.0,
+      "heading_turn_deg": 70.0,
+      "heading_min_rate_deg_per_min": 4.0,
+      "heading_min_speed_kn": 3.0,
+      "gap_min_minutes": 45.0,
+      "gap_require_protected_crossing": false,
+      "kinematic_max_feasible_kn": 35.0,
+      "kinematic_speed_diff_kn": 12.0,
+      "kinematic_min_dt_min": 1.0
+    },
+    "incursion": {
+      "tp": 50,
+      "fp": 0,
+      "fn": 0,
+      "tn": 70,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "loitering": {
+      "tp": 20,
+      "fp": 0,
+      "fn": 0,
+      "tn": 100,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "speed_anomaly": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "tn": 110,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "heading_anomaly": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "tn": 110,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "gap_anomaly": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0,
+      "tn": 110,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "kinematic_anomaly": {
+      "tp": 20,
+      "fp": 0,
+      "fn": 0,
+      "tn": 100,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "macro_avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "risk_mean_by_scenario": {
+      "abrupt_speed_spike": 11.9,
+      "benign_sparse_open": 7.9,
+      "borderline_loiter": 35.28,
+      "brief_slow_stop": 26.15,
+      "corner_cut_sparse": 25.9,
+      "dark_crossing_gap": 29.9,
+      "gradual_acceleration": 7.9,
+      "gradual_course_turn": 7.9,
+      "near_miss_boundary": 7.88,
+      "sharp_evasive_turn": 10.9,
+      "spoofed_sog_loiter": 34.9,
+      "teleport_glitch": 7.9
+    },
+    "risk_stats_by_scenario": {
+      "abrupt_speed_spike": {
+        "mean": 11.9,
+        "std": 0.0,
+        "min": 11.9,
+        "max": 11.9
+      },
+      "benign_sparse_open": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      },
+      "borderline_loiter": {
+        "mean": 35.28,
+        "std": 0.36,
+        "min": 34.65,
+        "max": 35.69
+      },
+      "brief_slow_stop": {
+        "mean": 26.15,
+        "std": 0.37,
+        "min": 25.3,
+        "max": 26.48
+      },
+      "corner_cut_sparse": {
+        "mean": 25.9,
+        "std": 0.0,
+        "min": 25.9,
+        "max": 25.9
+      },
+      "dark_crossing_gap": {
+        "mean": 29.9,
+        "std": 0.0,
+        "min": 29.9,
+        "max": 29.9
+      },
+      "gradual_acceleration": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      },
+      "gradual_course_turn": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      },
+      "near_miss_boundary": {
+        "mean": 7.88,
+        "std": 0.34,
+        "min": 7.45,
+        "max": 8.49
+      },
+      "sharp_evasive_turn": {
+        "mean": 10.9,
+        "std": 0.0,
+        "min": 10.9,
+        "max": 10.9
+      },
+      "spoofed_sog_loiter": {
+        "mean": 34.9,
+        "std": 0.0,
+        "min": 34.9,
+        "max": 34.9
+      },
+      "teleport_glitch": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      }
+    },
+    "risk_auc_risky_vs_benign": 1.0
+  },
+  "heldout_degraded": {
+    "n_vessels": 120,
+    "n_pings": 444,
+    "elapsed_ms": 16.55,
+    "pings_per_sec": 26831.0,
+    "config": {
+      "use_segment_crossing": true,
+      "geofence_buffer_km": 0.0,
+      "loiter_max_speed_kn": 1.5,
+      "loiter_min_minutes": 40.0,
+      "loiter_max_gap_min": 45.0,
+      "loiter_max_radius_km": 2.0,
+      "loiter_use_implied_speed": true,
+      "speed_jump_kn": 8.0,
+      "speed_min_rate_kn_per_min": 0.5,
+      "speed_min_kn": 3.0,
+      "heading_turn_deg": 70.0,
+      "heading_min_rate_deg_per_min": 4.0,
+      "heading_min_speed_kn": 3.0,
+      "gap_min_minutes": 45.0,
+      "gap_require_protected_crossing": false,
+      "kinematic_max_feasible_kn": 35.0,
+      "kinematic_speed_diff_kn": 12.0,
+      "kinematic_min_dt_min": 1.0
+    },
+    "incursion": {
+      "tp": 47,
+      "fp": 2,
+      "fn": 3,
+      "tn": 68,
+      "precision": 0.959,
+      "recall": 0.94,
+      "f1": 0.949,
+      "fpr": 0.029
+    },
+    "loitering": {
+      "tp": 11,
+      "fp": 1,
+      "fn": 9,
+      "tn": 99,
+      "precision": 0.917,
+      "recall": 0.55,
+      "f1": 0.688,
+      "fpr": 0.01
+    },
+    "speed_anomaly": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 4,
+      "tn": 110,
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "fpr": 0.0
+    },
+    "heading_anomaly": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 8,
+      "tn": 110,
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.333,
+      "fpr": 0.0
+    },
+    "gap_anomaly": {
+      "tp": 9,
+      "fp": 24,
+      "fn": 1,
+      "tn": 86,
+      "precision": 0.273,
+      "recall": 0.9,
+      "f1": 0.419,
+      "fpr": 0.218
+    },
+    "kinematic_anomaly": {
+      "tp": 14,
+      "fp": 0,
+      "fn": 6,
+      "tn": 100,
+      "precision": 1.0,
+      "recall": 0.7,
+      "f1": 0.824,
+      "fpr": 0.0
+    },
+    "macro_avg": {
+      "precision": 0.858,
+      "recall": 0.648,
+      "f1": 0.66
+    },
+    "risk_mean_by_scenario": {
+      "abrupt_speed_spike": 10.7,
+      "benign_sparse_open": 10.3,
+      "borderline_loiter": 34.18,
+      "brief_slow_stop": 28.25,
+      "corner_cut_sparse": 24.3,
+      "dark_crossing_gap": 27.7,
+      "gradual_acceleration": 7.9,
+      "gradual_course_turn": 9.1,
+      "near_miss_boundary": 11.88,
+      "sharp_evasive_turn": 8.5,
+      "spoofed_sog_loiter": 29.9,
+      "teleport_glitch": 7.9
+    },
+    "risk_stats_by_scenario": {
+      "abrupt_speed_spike": {
+        "mean": 10.7,
+        "std": 1.93,
+        "min": 7.9,
+        "max": 11.9
+      },
+      "benign_sparse_open": {
+        "mean": 10.3,
+        "std": 2.07,
+        "min": 7.9,
+        "max": 11.9
+      },
+      "borderline_loiter": {
+        "mean": 34.18,
+        "std": 3.03,
+        "min": 29.65,
+        "max": 38.92
+      },
+      "brief_slow_stop": {
+        "mean": 28.25,
+        "std": 3.06,
+        "min": 25.69,
+        "max": 35.36
+      },
+      "corner_cut_sparse": {
+        "mean": 24.3,
+        "std": 8.83,
+        "min": 7.9,
+        "max": 29.9
+      },
+      "dark_crossing_gap": {
+        "mean": 27.7,
+        "std": 6.96,
+        "min": 7.9,
+        "max": 29.9
+      },
+      "gradual_acceleration": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      },
+      "gradual_course_turn": {
+        "mean": 9.1,
+        "std": 1.93,
+        "min": 7.9,
+        "max": 11.9
+      },
+      "near_miss_boundary": {
+        "mean": 11.88,
+        "std": 7.37,
+        "min": 7.45,
+        "max": 25.77
+      },
+      "sharp_evasive_turn": {
+        "mean": 8.5,
+        "std": 1.26,
+        "min": 7.9,
+        "max": 10.9
+      },
+      "spoofed_sog_loiter": {
+        "mean": 29.9,
+        "std": 4.47,
+        "min": 25.9,
+        "max": 34.9
+      },
+      "teleport_glitch": {
+        "mean": 7.9,
+        "std": 0.0,
+        "min": 7.9,
+        "max": 7.9
+      }
+    },
+    "risk_auc_risky_vs_benign": 0.96
+  },
+  "geofence_ablation": {
+    "heldout_clean_ping_only": {
+      "tp": 30,
+      "fp": 0,
+      "fn": 20,
+      "tn": 70,
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "fpr": 0.0
+    },
+    "heldout_clean_segment_crossing": {
+      "tp": 50,
+      "fp": 0,
+      "fn": 0,
+      "tn": 70,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "heldout_degraded_ping_only": {
+      "tp": 30,
+      "fp": 1,
+      "fn": 20,
+      "tn": 69,
+      "precision": 0.968,
+      "recall": 0.6,
+      "f1": 0.741,
+      "fpr": 0.014
+    },
+    "heldout_degraded_segment_crossing": {
+      "tp": 47,
+      "fp": 2,
+      "fn": 3,
+      "tn": 68,
+      "precision": 0.959,
+      "recall": 0.94,
+      "f1": 0.949,
+      "fpr": 0.029
+    }
+  },
+  "buffer_sensitivity": [
+    {
+      "buffer_km": 0.0,
+      "tp": 50,
+      "fp": 0,
+      "fn": 0,
+      "tn": 70,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    {
+      "buffer_km": 0.25,
+      "tp": 50,
+      "fp": 5,
+      "fn": 0,
+      "tn": 65,
+      "precision": 0.909,
+      "recall": 1.0,
+      "f1": 0.952,
+      "fpr": 0.071
+    },
+    {
+      "buffer_km": 0.5,
+      "tp": 50,
+      "fp": 10,
+      "fn": 0,
+      "tn": 60,
+      "precision": 0.833,
+      "recall": 1.0,
+      "f1": 0.909,
+      "fpr": 0.143
+    },
+    {
+      "buffer_km": 1.0,
+      "tp": 50,
+      "fp": 10,
+      "fn": 0,
+      "tn": 60,
+      "precision": 0.833,
+      "recall": 1.0,
+      "f1": 0.909,
+      "fpr": 0.143
+    }
+  ]
+}
