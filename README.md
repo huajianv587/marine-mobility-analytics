@@ -61,24 +61,43 @@ rates: winter-calibrated thresholds flag up to 5.5% of summer clean
 segments, so the flag budget needs seasonal recalibration. Stronger
 models (deep HGB, ExtraTrees, RandomForest, MLP), probability
 calibration with split-conformal coverage, and latency profiling are
-reported in the cross-day section below.
+reported in the cross-day section below. Version 1.2.0 adds a third,
+autumn day (2024-09-15, 203 vessels / 94,499 segments), explicit
+sequence/trajectory models (causal lag/summary features, one-step-ahead
+prediction residuals, a Markov transition model and a constant-velocity
+physics score), a full 3x3 within/cross-day protocol matrix, window and
+feature-group ablations, calibration/conformal transfer to autumn, and
+map figures. The honest summary is mostly negative for supervised
+sequence features: sequence HGB at window 8 (0.996 within-day A) does
+not beat current-segment HGB (0.997; McNemar not significant), a
+window-1 ablation is best (1.000 at a 1.226% flag rate), and longer
+windows monotonically worsen the flag rate. The unsupervised sequence
+detectors are complementary rather than strong: next-step residuals
+rank faults well (AUC 0.95-0.98) but recall only 0.54-0.75 at the
+budget and flag up to 5.7% of clean segments cross-season; the Markov
+model catches dropout gaps (0.94-0.98) but is blind to position jumps
+by construction; constant-velocity error catches position jumps
+perfectly and almost nothing else. Autumn-trained thresholds transfer
+best flag-wise (0.42-1.08% elsewhere), while summer/winter thresholds
+flag 2.0-3.4% of autumn clean segments — seasonal recalibration is
+needed in every direction, not just winter-to-summer.
 
 ### Architecture
 
 ```mermaid
 flowchart TD
-    DMA["Danish Maritime Authority<br/>daily AIS archives (~550-675 MB zip)<br/>2024-06-15 + 2024-12-15"]
+    DMA["Danish Maritime Authority<br/>daily AIS archives (~550-675 MB zip)<br/>2024-06-15 summer + 2024-09-15 autumn<br/>+ 2024-12-15 winter"]
     DL["download_ais_sample.py<br/>streaming inflate, ~4% vessel subsample"]
     CSV[("data/ sample CSV<br/>(git-ignored)")]
     AIS["ais_real.py<br/>parse · downsample 60 s · segments<br/>dwell proxy · rule detectors"]
-    FEAT["Features<br/>6 kinematic (advanced.py)<br/>23 causal context (trajectory_features.py)"]
+    FEAT["Features<br/>6 kinematic (advanced.py)<br/>23 causal context (trajectory_features.py)<br/>205 sequence lag/summary (sequence_models.py)"]
     RULES["Transparent rules"]
-    UNSUP["Unsupervised<br/>IsolationForest · LOF · OC-SVM<br/>robust-z · autoencoder"]
-    SUP["Supervised on injected faults<br/>(train vessels only)<br/>logistic · HGB (+deep) · ExtraTrees<br/>RandomForest · MLP · rank ensembles"]
-    EVAL["Evaluation<br/>held-out vessels · 5-fold CV by vessel<br/>cross-day (2nd DMA day) · injected benchmark<br/>McNemar + Holm · calibration + conformal<br/>latency profiling · error analysis"]
+    UNSUP["Unsupervised<br/>IsolationForest · LOF · OC-SVM · robust-z<br/>autoencoder · next-step residual<br/>Markov transition · constant-velocity"]
+    SUP["Supervised on injected faults<br/>(train vessels only)<br/>logistic · HGB (+deep) · ExtraTrees<br/>RandomForest · MLP · rank ensembles<br/>sequence HGB · sequence MLP"]
+    EVAL["Evaluation<br/>held-out vessels · 5-fold CV by vessel<br/>3x3 within/cross-day matrix (3 DMA days)<br/>injected benchmark · McNemar + Holm<br/>calibration + conformal · ablations<br/>latency profiling · error analysis · maps"]
     OUT["results/*.json + *.md<br/>figures/*.png"]
     SYN["marine_mobility.py + evaluate.py<br/>synthetic geofence / loitering / risk prototype"]
-    CLI["cli.py — marine-mobility<br/>info · download · real · advanced · v2 · cross-day · test<br/>Dockerfile (tests in container)"]
+    CLI["cli.py — marine-mobility<br/>info · download · real · advanced · v2<br/>cross-day · v12 · demo · test<br/>notebooks/demo.ipynb · docs/ · Dockerfile"]
 
     DMA --> DL --> CSV --> AIS --> FEAT
     FEAT --> RULES & UNSUP & SUP
@@ -93,9 +112,13 @@ flowchart TD
 | `advanced.py` | Matched unsupervised baselines, stratified vessel split, injected benchmark, ablations, clustering, bootstrap |
 | `trajectory_features.py` | 23 causal trajectory features, autoencoder, supervised-on-injected detectors, rank ensemble, validated `V2Config` |
 | `stats_tests.py` | Exact McNemar test, Holm correction, Wilson intervals, stratified group folds |
-| `run_real_analysis.py` / `run_advanced_analysis.py` / `run_v2_analysis.py` / `run_cross_day_analysis.py` | Reproducible analysis entry points writing `results/` and `figures/` |
+| `run_real_analysis.py` / `run_advanced_analysis.py` / `run_v2_analysis.py` / `run_cross_day_analysis.py` / `run_v12_analysis.py` | Reproducible analysis entry points writing `results/` and `figures/` |
 | `calibration.py` | Reliability bins, ECE/Brier/log-loss, Platt & isotonic recalibration, split-conformal sets/coverage |
 | `latency.py` | Batch-size latency/throughput profiling, fit timing, model size, machine info |
+| `sequence_models.py` | Causal sequence features (lags/summary), sequence HGB/MLP, next-step prediction residuals, Markov transition detector, constant-velocity physics score |
+| `run_v12_analysis.py` | Third-day (autumn) 3x3 protocol matrix, sequence ablations, calibration/conformal, error analysis, map figures |
+| `demo.py` + `notebooks/demo.ipynb` | Runnable demo: rules + calibrated IsolationForest on a sample (flagged-segment CSV), synthetic no-data mode, notebook walkthrough |
+| `docs/methods.md` / `docs/reproducing.md` | Measurement design, leakage controls, and step-by-step reproduction |
 | `marine_mobility.py` / `evaluate.py` | Synthetic prototype (stdlib only): geofence, loitering, anomaly rules, biosecurity risk score |
 | `cli.py` | Unified `marine-mobility` command with logging and JSON config |
 
@@ -106,14 +129,16 @@ flowchart TD
   [Advanced evaluation](#advanced-evaluation-held-out-vessels-baselines-ablations) ·
   [V2: extended features & vessel CV](#v2-extended-trajectory-features-stronger-detectors-vessel-group-cv) ·
   [Cross-day, calibration & latency](#cross-day-generalisation-stronger-models-calibration-latency-v110) ·
+  [Sequence models & third day](#sequence-models-third-day-autumn-and-maps-v120) ·
+  [Demo & docs](#demo-notebook-and-docs) ·
   [Synthetic prototype](#synthetic-prototype-original) ·
   [Known limitations](#known-limitations) ·
   [中文版](#中文版)
 
 ## Honest limits first
 
-> **Honest limits first.** Real-data results below use two days of free Danish
-> AIS data (subsampled vessels). There is **no anomaly ground truth**, so flag
+> **Honest limits first.** Real-data results below use three days of free
+> Danish AIS data (summer, autumn and winter 2024; subsampled vessels). There is **no anomaly ground truth**, so flag
 > rates are not real-world precision/recall; the only labelled evaluation is
 > faults **injected into real tracks**, labelled as such. **No GIS,
 > GeoAI, or marine-science expertise is claimed.** Do not use this for
@@ -179,10 +204,13 @@ and [results/real_results.json](results/real_results.json).
 .venv/bin/python download_ais_sample.py --date 2024-06-15 --modulus 25  # ~675 MB streamed, ~3 min (if data/ empty)
 .venv/bin/python run_real_analysis.py  # writes results/real_results.{json,md}
 .venv/bin/python run_advanced_analysis.py  # writes results/advanced_results.{json,md}
-.venv/bin/python -m pytest -q          # 128 tests (synthetic + real + advanced + v2 + cross-day + calibration + latency + CLI)
+.venv/bin/python -m pytest -q          # 149 tests (synthetic + real + advanced + v2 + cross-day + calibration + latency + sequence + demo + CLI)
 .venv/bin/python run_v2_analysis.py     # v2: writes results/v2_results.{json,md} + figures/
 .venv/bin/python download_ais_sample.py --date 2024-12-15 --modulus 25  # second (winter) day
 .venv/bin/python run_cross_day_analysis.py  # cross-day + calibration + latency results/figures
+.venv/bin/python download_ais_sample.py --date 2024-09-15 --modulus 25  # third (autumn) day
+.venv/bin/python run_v12_analysis.py   # sequence models + 3-day matrix + maps (or: marine-mobility v12)
+marine-mobility demo --synthetic       # no-data demo; `marine-mobility demo --out flagged.csv` scores the June sample
 ```
 
 **Real-data limits:** the first analysis uses one day (a second winter
@@ -595,6 +623,245 @@ training) is the durable part.
 docker build -t marine-mobility-analytics . && docker run --rm marine-mobility-analytics  # tests in container
 ```
 
+
+## Sequence models, third day (autumn) and maps (v1.2.0)
+
+Version 1.2.0 adds a third free DMA day — **2024-09-15 (autumn)** —
+and an explicit sequence/trajectory modelling layer
+(`sequence_models.py`, runner `run_v12_analysis.py`). Same region,
+same deterministic ~4% vessel subsample (`hash(MMSI) % 25 == 0`):
+19,241,938 archive rows scanned, 605,710 messages kept; after 60 s
+downsampling and the >=5-ping filter, **203 vessels and 94,499
+segments** (fleet mix Pleasure 54, Sailing 49, Fishing 30, Cargo 18,
+Passenger 11 — pleasure/sailing-heavy like summer, unlike winter;
+SOG p50/p90/p99 = 0.0/10.6/20.1 kn, max 51.4 kn as broadcast;
+257 dwell episodes, median 4.65 h; bounding box lat 53.579..59.412,
+lon 3.333..18.284). MMSI overlap with the other sampled days:
+103 vessels also appear in June, 73 in December (70 June/December).
+Per-feature distribution shift June-vs-autumn is again modest
+(largest two-sample KS: `implied_over_sog` and `implied_kn` 0.118,
+`log_dist_km` 0.112).
+
+![AIS traffic density by sampled day](figures/map_traffic_density.png)
+
+**Sequence features and models.** Each segment gets 205 causal
+features: the 23 extended features (`current`), the raw 13-feature
+vector of each of the previous 8 segments (`lags`), and rolling
+mean/std/max/EWMA of the previous 8 raw vectors plus
+current-minus-context differences/z-scores (`summary`). Causality is
+unit-tested (changing a later segment cannot change earlier rows).
+Detectors, all at the matched nominal 1% clean-train flag budget:
+
+- **Sequence HGB / sequence MLP** (64-32) — supervised on injected
+  faults from train vessels only, like the v2 supervised detectors.
+- **Next-step residual** (unsupervised) — a multi-output HGB (or
+  ridge) regressor predicts the current segment's six base kinematic
+  features from *strictly past* context only; the summary diff/z
+  columns are excluded because they are functions of the current
+  segment and would leak the target (also unit-tested). Score = mean
+  squared residual standardised by robust per-target scales; scales
+  and threshold are calibrated on a held-out 20% row split the
+  regressor did not fit.
+- **Markov transition** (unsupervised) — first-order Markov chain
+  over 80 discretised states (speed regime x turn regime x gap
+  regime); score = negative log transition probability. The state
+  deliberately contains no implied-speed/mismatch information.
+- **Constant-velocity** (physics, no fitted parameters) —
+  velocity-vector error in knots versus the previous segment.
+- **Rank ensemble** of sequence HGB + sequence MLP + next-step
+  residual, plus the v2 references (rules, IsolationForest-6,
+  current-segment HGB).
+
+**Protocols.** Detectors are fitted once per source day (train
+vessels only) and evaluated within-day and on both other days —
+9 protocols, 2,358-2,377 injected faults each, cross-day test
+vessels excluding every source-train MMSI. Full tables, per-cell
+recall, McNemar tests vs sequence HGB, error analysis, drift,
+calibration and latency detail:
+[results/v12_results.md](results/v12_results.md),
+[results/v12_results.json](results/v12_results.json).
+
+Pooled injected-fault recall / clean test flag rate, within-day:
+
+| Detector | Within A (summer) | Within B (winter) | Within C (autumn) |
+|---|---:|---:|---:|
+| Rules | 0.642 / 0.252% | 0.628 / 0.143% | 0.634 / 0.545% |
+| IsolationForest (6 feat.) | 0.745 / 1.220% | 0.804 / 0.478% | 0.619 / 1.146% |
+| HistGradientBoosting † (current 23) | 0.997 / 1.550% | 0.999 / 0.582% | 0.999 / 0.944% |
+| Sequence HGB † (window 8) | 0.996 / 1.675% | 0.999 / 0.695% | 0.998 / 1.081% |
+| Sequence MLP † | 0.955 / 1.550% | 0.994 / 0.719% | 0.977 / 0.999% |
+| Next-step residual | 0.627 / 1.953% | 0.754 / 2.884% | 0.588 / 1.400% |
+| Next-step residual (ridge) | 0.603 / 1.125% | 0.664 / 0.659% | 0.585 / 1.528% |
+| Markov transition | 0.564 / 1.639% | 0.572 / 1.589% | 0.413 / 1.402% |
+| Constant-velocity | 0.346 / 1.101% | 0.335 / 0.722% | 0.338 / 1.268% |
+| Rank ensemble (sequence) † | 0.944 / 1.834% | 0.971 / 1.001% | 0.939 / 1.029% |
+
+Cross-day (source -> target):
+
+| Detector | A->B | A->C | B->A | B->C | C->A | C->B |
+|---|---:|---:|---:|---:|---:|---:|
+| Rules | 0.626 / 0.111% | 0.632 / 0.481% | 0.630 / 0.331% | 0.633 / 0.478% | 0.630 / 0.333% | 0.625 / 0.115% |
+| IsolationForest (6 feat.) | 0.692 / 0.391% | 0.692 / 2.091% | 0.747 / 2.102% | 0.745 / 3.481% | 0.608 / 0.478% | 0.650 / 0.188% |
+| HistGradientBoosting † | 1.000 / 0.816% | 0.998 / 2.022% | 0.999 / 2.531% | 0.996 / 3.092% | 0.997 / 1.019% | 0.997 / 0.420% |
+| Sequence HGB † | 1.000 / 0.789% | 0.997 / 2.165% | 0.999 / 2.510% | 0.997 / 3.373% | 0.996 / 0.947% | 0.998 / 0.500% |
+| Sequence MLP † | 0.998 / 0.679% | 0.966 / 1.815% | 0.986 / 1.413% | 0.981 / 2.172% | 0.986 / 0.797% | 0.981 / 0.436% |
+| Next-step residual | 0.554 / 0.369% | 0.586 / 2.420% | 0.735 / 4.929% | 0.709 / 5.738% | 0.560 / 0.765% | 0.542 / 0.243% |
+| Markov transition | 0.618 / 1.070% | 0.542 / 1.546% | 0.557 / 1.917% | 0.554 / 1.713% | 0.438 / 1.351% | 0.377 / 0.968% |
+| Constant-velocity | 0.305 / 0.443% | 0.337 / 1.625% | 0.343 / 1.778% | 0.377 / 2.648% | 0.307 / 0.737% | 0.293 / 0.344% |
+| Rank ensemble (sequence) † | 0.940 / 0.622% | 0.928 / 2.066% | 0.960 / 3.460% | 0.947 / 4.187% | 0.946 / 1.096% | 0.947 / 0.411% |
+
+† Supervised on injected faults from source-day train vessels only.
+
+Reading this honestly:
+
+- **Supervised sequence features do not beat the current segment.**
+  Sequence HGB (window 8) is statistically indistinguishable from
+  current-segment HGB in every protocol (paired McNemar, Holm
+  p = 0.38-0.55) and usually flags slightly more clean traffic. The
+  injected faults are already separable from the touched segment
+  itself; eight segments of context mostly add variance. The window
+  ablation below shows the useful context is short.
+- **Injected recall still transfers; flag rates still do not.**
+  Sequence HGB recall is 0.996-1.000 in all nine protocols, but
+  clean flag rates range 0.50-3.37%. Autumn is the hardest target:
+  summer-trained thresholds flag 2.165% of autumn clean segments and
+  winter-trained 3.373%, while autumn-trained thresholds transfer
+  best (0.947% on summer, 0.500% on winter). Seasonal recalibration
+  is needed in every direction. The sequence MLP recalls slightly
+  less (0.955-0.998) but consistently flags less cross-day
+  (e.g. B->A 1.413% vs sequence HGB 2.510%).
+- **Unsupervised sequence detectors are complementary, not strong.**
+  Next-step residuals rank injected faults well (AUC 0.953-0.980)
+  and catch position jumps and SOG spikes almost perfectly, but
+  recall only 0.54-0.75 at the budget, are near-blind to course
+  flips (0.003-0.243; the course-change residual is diluted across
+  six standardised targets), and their flag rate inflates worst
+  cross-season (winter->autumn 5.738%). Ridge residuals recall
+  slightly less at a usually lower flag rate. The Markov model is
+  the mirror image: dropout-gap recall 0.94-0.98, position-jump
+  recall 0.000-0.047 (reported SOG does not change in a teleport,
+  and the state has no implied-speed term — by construction).
+  Constant-velocity error catches position jumps at 1.000 and
+  almost nothing else (pooled 0.29-0.38). No unsupervised detector
+  here beats IsolationForest-6 pooled recall within-day A
+  (0.745 at 1.220%).
+- **The rank ensemble is dragged down by its weakest member.**
+  Averaging sequence HGB/MLP ranks with the residual detector gives
+  0.928-0.971 recall, significantly below sequence HGB everywhere
+  (Holm p < 0.001) — ensembling a strong supervised detector with a
+  weaker unsupervised one is not a free win at a fixed flag budget.
+
+![Within-day and cross-day protocols](figures/sequence_protocols.png)
+
+![Injected recall by fault kind and severity, within day A](figures/sequence_recall_by_severity.png)
+
+### Ablations (within day A, sequence HGB)
+
+| Window (previous segments) | Dim | Clean flag rate | Pooled recall | AUC |
+|---:|---:|---:|---:|---:|
+| 0 (current only) | 23 | 1.550% | 0.997 | 0.999 |
+| 1 | 114 | 1.226% | 1.000 | 1.000 |
+| 3 | 140 | 1.228% | 0.997 | 1.000 |
+| 5 | 166 | 1.462% | 0.997 | 1.000 |
+| 8 | 205 | 1.675% | 0.996 | 0.999 |
+| 12 | 257 | 1.689% | 0.995 | 0.999 |
+
+| Feature groups (window 8) | Dim | Clean flag rate | Pooled recall |
+|---|---:|---:|---:|
+| current only | 23 | 1.550% | 0.997 |
+| current+lags | 127 | 1.685% | 0.997 |
+| current+summary | 101 | 1.665% | 0.996 |
+| lags+summary (no current) | 182 | 1.796% | 0.995 |
+| all groups | 205 | 1.675% | 0.996 |
+
+One previous segment is enough: window 1 reaches recall 1.000
+(all four fault kinds) at the lowest flag rate, and every longer
+window trades flag rate away for no recall gain — the same
+context-dilution pattern seen for IsolationForest in v2. At window 8
+no feature group dominates; even without the current segment,
+lags+summary recall 0.995, because the fault also contaminates the
+following segment's context. Markov smoothing alpha trades recall
+for flag rate monotonically (alpha 0.1: 0.571 at 1.657%; alpha 10:
+0.505 at 1.375%).
+
+![Sequence ablations](figures/sequence_ablation.png)
+
+### Calibration and conformal transfer to autumn
+
+Same design as v1.1.0 (fit/calibration/test vessels disjoint,
+**25% artificial injected prevalence**), now for the sequence
+classifiers, tested on June held-out vessels (A) and autumn
+cross-day vessels (C):
+
+| Detector | Variant | ECE A | ECE C | Brier A | Brier C | Conformal cov. A (90%) | C | Mean set size C |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Sequence HGB | raw | 0.0079 | 0.0053 | 0.0088 | 0.0069 | 0.843 | 0.843 | 0.843 |
+| Sequence HGB | Platt | 0.0024 | 0.0063 | 0.0070 | 0.0070 | 0.851 | 0.820 | 0.820 |
+| Sequence HGB | isotonic | 0.0026 | 0.0073 | 0.0071 | 0.0074 | 0.875 | 0.880 | 0.880 |
+| Sequence MLP | raw | 0.0103 | 0.0127 | 0.0167 | 0.0168 | 0.876 | 0.857 | 0.864 |
+| Sequence MLP | Platt | 0.0041 | 0.0114 | 0.0160 | 0.0166 | 0.876 | 0.858 | 0.864 |
+| Sequence MLP | isotonic | 0.0055 | 0.0113 | 0.0163 | 0.0168 | 0.913 | 0.907 | 0.916 |
+
+Recalibration helps same-day ECE (Platt 0.0079 -> 0.0024 for
+sequence HGB) but not autumn ECE, which is already low raw.
+Split-conformal 90% sets under-cover for sequence HGB in both
+seasons (0.820-0.880; segments cluster within vessels, so
+exchangeability is approximate), while isotonic-recalibrated
+sequence MLP covers close to target (0.913 same-day, 0.907 autumn).
+
+![Sequence-classifier calibration curves](figures/calibration_sequence.png)
+
+### Error analysis and latency
+
+Within day A, sequence HGB misses only 10 of 2,366 injections
+(5 course flips at +30 deg, 5 dropout gaps); its 844 clean flags
+are mostly heuristic "other" (667), concentrated in Passenger
+(281), Sailing (190) and Pleasure (130) vessels — candidate
+explanations only, not verified false positives. Next-step
+residual misses are dominated by course flips (519 of 882) and
+gaps (356); its clean flags are dominated by high-speed transit
+(445 of 984; HSC vessels alone 464), the same failure shape as
+One-Class SVM in the advanced analysis. Markov misses are
+dominated by position jumps (576 of 600) and its clean flags by
+low-speed jitter (571 of 826). Full breakdowns per protocol are in
+the JSON (`error_analysis`).
+
+![Where clean-segment flags fall](figures/map_flagged_segments.png)
+
+Latency (day-A bundle, shared cloud VM; order-of-magnitude only):
+sequence featurisation runs at ~3,200 segments/s (312 us/segment,
+vs ~3,886 for the 23 extended features) and remains the streaming
+bottleneck. Batch-1 scoring: sequence MLP 0.47 ms, sequence HGB
+4.69 ms (0.72 MB), next-step residual 81 ms (six HGB regressors,
+2.83 MB; the ridge variant is 1.15 ms and 13 KB), rank ensemble
+155 ms. Batch-4096 throughput: sequence MLP ~315k segments/s,
+sequence HGB ~41k, residual ~6.9k.
+
+**Reproduce:**
+
+```bash
+.venv/bin/python download_ais_sample.py --date 2024-09-15 --modulus 25  # ~672 MB streamed
+.venv/bin/python run_v12_analysis.py  # writes results/v12_results.{json,md} + figures
+# or: marine-mobility v12 [--quick] [--window 1]
+```
+
+## Demo, notebook and docs
+
+```bash
+marine-mobility demo --synthetic        # synthetic prototype, no data needed
+marine-mobility demo --out flagged.csv  # rules + calibrated IsolationForest
+                                        # on the June sample; flagged-segment CSV
+```
+
+`notebooks/demo.ipynb` walks through the same demo interactively
+(scoring, one injected fault, a flagged-segment map).
+[`docs/methods.md`](docs/methods.md) documents the measurement
+design and leakage controls; [`docs/reproducing.md`](docs/reproducing.md)
+is the step-by-step reproduction guide (one-command `./reproduce.sh`,
+Makefile targets, Docker, quality gates). Flag rates in the demo are
+human-review workload, not accuracy — there is still no anomaly
+ground truth.
+
 ---
 
 ## Synthetic prototype (original)
@@ -665,7 +932,7 @@ Full tables, risk distributions, and JSON artifacts are in
 
 ```bash
 python evaluate.py      # regenerates results/results.md and results/results.json
-python -m pytest -q     # runs unit, edge-case, and integration tests (128 tests)
+python -m pytest -q     # runs unit, edge-case, and integration tests (149 tests)
 ```
 
 Minimal Python API:
@@ -693,10 +960,16 @@ score, breakdown = biosecurity_risk(tracks[0], events=events)
   zones (not geodetic polygon clipping or polar/global routing).
 - No vessel metadata (class, length, draft), currents/tides, or multi-vessel
   interaction features (e.g., ship-to-ship rendezvous).
-- Real-data evidence is two days in one region at ~4% vessel subsample;
-  cross-day flag-rate drift shows thresholds need seasonal recalibration,
-  and calibration/conformal numbers hold only at the stated artificial
-  25% injected prevalence. Latency numbers are from one shared cloud VM.
+- Real-data evidence is three days in one region at ~4% vessel subsample;
+  cross-day flag-rate drift shows thresholds need seasonal recalibration
+  in every direction, and calibration/conformal numbers hold only at the
+  stated artificial 25% injected prevalence. Latency numbers are from
+  one shared cloud VM.
+- Sequence models see at most the previous 12 segments of one vessel;
+  there are no multi-vessel interaction features, no weather/traffic
+  context, and no learned deep sequence model (no recurrent/attention
+  network — the sequence MLP is a flattened-window classifier). Map
+  figures are plain lon/lat plots without a coastline basemap.
 - Licensed under [MIT](LICENSE).
 
 ---
@@ -745,24 +1018,38 @@ HistGradientBoosting（0.997，交叉验证 0.997 ± 0.005）——能在未见�
 迁移（HGB 夏→冬 1.000、冬→夏 0.999），但干净标记率不能：冬季校准的
 阈值会标记高达 5.5% 的夏季干净航段，标记预算需要按季节重新校准。
 更强模型（深层 HGB、ExtraTrees、RandomForest、MLP）、带分割共形
-覆盖率的概率校准与延迟分析见下文跨日章节。
+覆盖率的概率校准与延迟分析见下文跨日章节。v1.2.0 新增第三个秋季日
+（2024-09-15，203 艘船 / 94,499 个航段）、显式序列/轨迹模型
+（因果滞后/汇总特征、一步预测残差、Markov 转移模型与等速物理分数）、
+完整的 3x3 同日/跨日协议矩阵、窗口与特征组消融、向秋季迁移的
+校准/共形分析，以及地图图件。对监督序列特征而言，诚实的总结以
+负结果为主：窗口 8 的序列 HGB（同日 A 召回 0.996）并不优于
+当前航段 HGB（0.997；McNemar 不显著），窗口 1 的消融最好
+（召回 1.000、标记率 1.226%），更长窗口单调恶化标记率。无监督
+序列检测器是互补而非强力：一步残差排序能力好（AUC 0.95-0.98），
+但在预算下召回仅 0.54-0.75，跨季节干净标记率最高达 5.7%；
+Markov 模型能抓信号中断间隔（0.94-0.98），但按构造对位置跳变
+盲视；等速误差完美捕获位置跳变、几乎抓不住其他故障。秋季训练的
+阈值在标记率上迁移最好（在其他季节 0.42-1.08%），而夏季/冬季
+阈值会标记 2.0-3.4% 的秋季干净航段——每个方向都需要按季节
+重新校准，不只是冬到夏。
 
 ### 架构
 
 ```mermaid
 flowchart TD
-    DMA["丹麦海事局<br/>每日 AIS 档案（约 550-675 MB zip）<br/>2024-06-15 + 2024-12-15"]
+    DMA["丹麦海事局<br/>每日 AIS 档案（约 550-675 MB zip）<br/>2024-06-15 夏 + 2024-09-15 秋<br/>+ 2024-12-15 冬"]
     DL["download_ais_sample.py<br/>流式解压，约 4% 船舶子采样"]
     CSV[("data/ 样本 CSV<br/>（git 忽略）")]
     AIS["ais_real.py<br/>解析 · 60 秒降采样 · 轨迹段<br/>停留代理 · 规则检测器"]
-    FEAT["特征<br/>6 个运动学特征（advanced.py）<br/>23 个因果上下文特征（trajectory_features.py）"]
+    FEAT["特征<br/>6 个运动学特征（advanced.py）<br/>23 个因果上下文特征（trajectory_features.py）<br/>205 个序列滞后/汇总特征（sequence_models.py）"]
     RULES["透明规则"]
-    UNSUP["无监督<br/>IsolationForest · LOF · OC-SVM<br/>robust-z · 自编码器"]
-    SUP["注入故障监督训练<br/>（仅训练船舶）<br/>逻辑回归 · HGB（+深层）· ExtraTrees<br/>RandomForest · MLP · 秩集成"]
-    EVAL["评估<br/>留出船舶 · 按船舶 5 折 CV<br/>跨日（第二个 DMA 日期）· 注入基准<br/>McNemar + Holm · 校准 + 共形<br/>延迟分析 · 误差分析"]
+    UNSUP["无监督<br/>IsolationForest · LOF · OC-SVM · robust-z<br/>自编码器 · 一步预测残差<br/>Markov 转移 · 等速物理分数"]
+    SUP["注入故障监督训练<br/>（仅训练船舶）<br/>逻辑回归 · HGB（+深层）· ExtraTrees<br/>RandomForest · MLP · 秩集成<br/>序列 HGB · 序列 MLP"]
+    EVAL["评估<br/>留出船舶 · 按船舶 5 折 CV<br/>3x3 同日/跨日矩阵（3 个 DMA 日期）<br/>注入基准 · McNemar + Holm<br/>校准 + 共形 · 消融<br/>延迟分析 · 误差分析 · 地图"]
     OUT["results/*.json + *.md<br/>figures/*.png"]
     SYN["marine_mobility.py + evaluate.py<br/>合成地理围栏 / 徘徊 / 风险原型"]
-    CLI["cli.py — marine-mobility<br/>info · download · real · advanced · v2 · cross-day · test<br/>Dockerfile（容器内测试）"]
+    CLI["cli.py — marine-mobility<br/>info · download · real · advanced · v2<br/>cross-day · v12 · demo · test<br/>notebooks/demo.ipynb · docs/ · Dockerfile"]
 
     DMA --> DL --> CSV --> AIS --> FEAT
     FEAT --> RULES & UNSUP & SUP
@@ -777,14 +1064,19 @@ flowchart TD
 | `advanced.py` | 匹配校准的无监督基线、按船型分层船舶划分、注入基准、消融、聚类、bootstrap |
 | `trajectory_features.py` | 23 个因果轨迹特征、自编码器、注入故障监督检测器、排名集成、带校验的 `V2Config` |
 | `stats_tests.py` | 精确 McNemar 检验、Holm 校正、Wilson 区间、分层分组折分 |
-| `run_real_analysis.py` / `run_advanced_analysis.py` / `run_v2_analysis.py` | 可复现分析入口，写入 `results/` 与 `figures/` |
+| `calibration.py` | 可靠性分箱、ECE/Brier/对数损失、Platt 与等渗重校准、分割共形集/覆盖率 |
+| `latency.py` | 按批量大小的延迟/吞吐分析、拟合计时、模型体积、机器信息 |
+| `sequence_models.py` | 因果序列特征（滞后/汇总）、序列 HGB/MLP、一步预测残差、Markov 转移检测器、等速物理分数 |
+| `run_real_analysis.py` / `run_advanced_analysis.py` / `run_v2_analysis.py` / `run_cross_day_analysis.py` / `run_v12_analysis.py` | 可复现分析入口，写入 `results/` 与 `figures/`（v12：第三日 3x3 矩阵、序列消融、校准/共形、误差分析、地图图件） |
+| `demo.py` + `notebooks/demo.ipynb` | 可运行演示：规则 + 校准 IsolationForest 评分样本（标记航段 CSV）、无数据合成模式、笔记本走读 |
+| `docs/methods.md` / `docs/reproducing.md` | 测量设计、防泄漏控制与逐步复现指南 |
 | `marine_mobility.py` / `evaluate.py` | 合成原型（仅标准库）：地理围栏、徘徊、异常规则、生物安全风险评分 |
 | `cli.py` | 统一 `marine-mobility` 命令，带日志与 JSON 配置 |
 
 ## 诚实边界（先读）
 
-> **先说诚实边界。** 下文真实数据结果使用两天免费丹麦 AIS 数据
-> （船舶子采样）。**没有异常真值**，因此标记率不是真实世界的
+> **先说诚实边界。** 下文真实数据结果使用三天免费丹麦 AIS 数据
+> （2024 年夏、秋、冬；船舶子采样）。**没有异常真值**，因此标记率不是真实世界的
 > 精确率/召回率；唯一带标签的评估是**注入真实轨迹的故障**，并如此标注。
 > **不声称任何 GIS、GeoAI 或海洋科学专业能力。** 请勿用于导航、
 > 生命安全或执法。原始合成原型在后文说明。
@@ -839,8 +1131,11 @@ flowchart TD
 .venv/bin/python download_ais_sample.py --date 2024-06-15 --modulus 25  # 流式约 675 MB，约 3 分钟（data/ 为空时）
 .venv/bin/python run_real_analysis.py  # 写入 results/real_results.{json,md}
 .venv/bin/python run_advanced_analysis.py  # 写入 results/advanced_results.{json,md}
-.venv/bin/python -m pytest -q          # 128 个测试（合成 + 真实 + 高级 + v2 + 跨日 + 校准 + 延迟 + CLI）
+.venv/bin/python -m pytest -q          # 149 个测试（合成 + 真实 + 高级 + v2 + 跨日 + 校准 + 延迟 + 序列 + 演示 + CLI）
 .venv/bin/python run_v2_analysis.py     # v2：写入 results/v2_results.{json,md} + figures/
+.venv/bin/python download_ais_sample.py --date 2024-09-15 --modulus 25  # 第三个（秋季）日
+.venv/bin/python run_v12_analysis.py   # 序列模型 + 三日矩阵 + 地图（或 marine-mobility v12）
+marine-mobility demo --synthetic       # 无数据演示；marine-mobility demo --out flagged.csv 评分 6 月样本
 ```
 
 **真实数据局限：** 一天、一个区域、约 4% 船舶子采样（194 艘——小）；
@@ -1184,6 +1479,211 @@ docker build -t marine-mobility-analytics . && docker run --rm marine-mobility-a
 ```
 
 
+## 序列模型、第三日（秋季）与地图（v1.2.0）
+
+v1.2.0 新增第三个免费 DMA 日期——**2024-09-15（秋季）**——以及
+显式的序列/轨迹建模层（`sequence_models.py`，运行入口
+`run_v12_analysis.py`）。同一区域、相同的确定性约 4% 船舶子样本
+（`hash(MMSI) % 25 == 0`）：扫描归档 19,241,938 行，保留
+605,710 条消息；60 秒降采样与 >=5 点过滤后，**203 艘船、
+94,499 个航段**（船队构成：休闲 54、帆船 49、渔船 30、货船 18、
+客船 11——与夏季一样以休闲/帆船为主，不同于冬季；
+SOG p50/p90/p99 = 0.0/10.6/20.1 节，广播最大值 51.4 节；
+257 次停留，时长中位数 4.65 小时；范围 lat 53.579..59.412、
+lon 3.333..18.284）。与其他采样日的 MMSI 重叠：103 艘也出现在
+6 月，73 艘出现在 12 月（6 月/12 月重叠 70 艘）。6 月与秋季的
+逐特征分布偏移同样不大（两样本 KS 最大：`implied_over_sog` 与
+`implied_kn` 0.118，`log_dist_km` 0.112）。
+
+![各采样日 AIS 交通密度](figures/map_traffic_density.png)
+
+**序列特征与模型。** 每个航段有 205 个因果特征：23 个扩展特征
+（`current` 组）、前 8 个航段各自的原始 13 特征向量（`lags` 组），
+以及前 8 个原始向量的滚动均值/标准差/最大值/EWMA 加
+当前减上下文差值/z 分数（`summary` 组）。因果性有单元测试
+（修改更晚的航段不能改变更早的特征行）。检测器均在相同的名义
+1% 干净训练标记预算下比较：
+
+- **序列 HGB / 序列 MLP**（64-32）——仅用训练船舶注入故障监督
+  训练，与 v2 监督检测器相同。
+- **一步预测残差**（无监督）——多输出 HGB（或 ridge）回归器仅从
+  *严格过去*的上下文预测当前航段的六个基础运动学特征；汇总
+  diff/z 列被排除，因为它们是当前航段的函数、会泄漏预测目标
+  （同样有单元测试）。分数为按稳健逐目标尺度标准化的均方残差；
+  尺度与阈值在回归器未拟合的留出 20% 行划分上校准。
+- **Markov 转移**（无监督）——80 个离散状态（速度区间 x 转弯
+  区间 x 间隔区间）上的一阶 Markov 链；分数为转移概率的负对数。
+  状态按设计不含推算速度/不匹配信息。
+- **等速物理分数**（无拟合参数）——相对前一航段的速度向量
+  误差（节）。
+- **秩集成**（序列 HGB + 序列 MLP + 一步残差），以及 v2 参考
+  检测器（规则、IsolationForest-6、当前航段 HGB）。
+
+**协议。** 检测器按源日各拟合一次（仅训练船舶），在同日与另外
+两天评估——共 9 个协议，每个含 2,358-2,377 个注入故障，跨日
+测试船舶排除所有源日训练 MMSI。完整表格、逐格召回率、相对序列
+HGB 的 McNemar 检验、误差分析、漂移、校准与延迟细节见
+[results/v12_results.md](results/v12_results.md)、
+[results/v12_results.json](results/v12_results.json)。
+
+合并注入故障召回率 / 干净测试标记率，同日：
+
+| 检测器 | 同日 A（夏） | 同日 B（冬） | 同日 C（秋） |
+|---|---:|---:|---:|
+| 规则 | 0.642 / 0.252% | 0.628 / 0.143% | 0.634 / 0.545% |
+| IsolationForest（6 特征） | 0.745 / 1.220% | 0.804 / 0.478% | 0.619 / 1.146% |
+| HistGradientBoosting †（当前 23） | 0.997 / 1.550% | 0.999 / 0.582% | 0.999 / 0.944% |
+| 序列 HGB †（窗口 8） | 0.996 / 1.675% | 0.999 / 0.695% | 0.998 / 1.081% |
+| 序列 MLP † | 0.955 / 1.550% | 0.994 / 0.719% | 0.977 / 0.999% |
+| 一步预测残差 | 0.627 / 1.953% | 0.754 / 2.884% | 0.588 / 1.400% |
+| 一步预测残差（ridge） | 0.603 / 1.125% | 0.664 / 0.659% | 0.585 / 1.528% |
+| Markov 转移 | 0.564 / 1.639% | 0.572 / 1.589% | 0.413 / 1.402% |
+| 等速物理分数 | 0.346 / 1.101% | 0.335 / 0.722% | 0.338 / 1.268% |
+| 秩集成（序列）† | 0.944 / 1.834% | 0.971 / 1.001% | 0.939 / 1.029% |
+
+跨日（源 -> 目标）：
+
+| 检测器 | A->B | A->C | B->A | B->C | C->A | C->B |
+|---|---:|---:|---:|---:|---:|---:|
+| 规则 | 0.626 / 0.111% | 0.632 / 0.481% | 0.630 / 0.331% | 0.633 / 0.478% | 0.630 / 0.333% | 0.625 / 0.115% |
+| IsolationForest（6 特征） | 0.692 / 0.391% | 0.692 / 2.091% | 0.747 / 2.102% | 0.745 / 3.481% | 0.608 / 0.478% | 0.650 / 0.188% |
+| HistGradientBoosting † | 1.000 / 0.816% | 0.998 / 2.022% | 0.999 / 2.531% | 0.996 / 3.092% | 0.997 / 1.019% | 0.997 / 0.420% |
+| 序列 HGB † | 1.000 / 0.789% | 0.997 / 2.165% | 0.999 / 2.510% | 0.997 / 3.373% | 0.996 / 0.947% | 0.998 / 0.500% |
+| 序列 MLP † | 0.998 / 0.679% | 0.966 / 1.815% | 0.986 / 1.413% | 0.981 / 2.172% | 0.986 / 0.797% | 0.981 / 0.436% |
+| 一步预测残差 | 0.554 / 0.369% | 0.586 / 2.420% | 0.735 / 4.929% | 0.709 / 5.738% | 0.560 / 0.765% | 0.542 / 0.243% |
+| Markov 转移 | 0.618 / 1.070% | 0.542 / 1.546% | 0.557 / 1.917% | 0.554 / 1.713% | 0.438 / 1.351% | 0.377 / 0.968% |
+| 等速物理分数 | 0.305 / 0.443% | 0.337 / 1.625% | 0.343 / 1.778% | 0.377 / 2.648% | 0.307 / 0.737% | 0.293 / 0.344% |
+| 秩集成（序列）† | 0.940 / 0.622% | 0.928 / 2.066% | 0.960 / 3.460% | 0.947 / 4.187% | 0.946 / 1.096% | 0.947 / 0.411% |
+
+† 仅在源日训练船舶的注入故障上监督训练。
+
+诚实解读：
+
+- **监督序列特征并不优于当前航段。** 窗口 8 的序列 HGB 在每个
+  协议中与当前航段 HGB 统计上不可区分（配对 McNemar，Holm
+  p = 0.38-0.55），且通常标记略多的干净交通。注入故障从被触及
+  航段本身已经可分；八个航段的上下文主要增加方差。下文窗口
+  消融表明有用的上下文很短。
+- **注入召回仍可迁移；标记率仍不能。** 序列 HGB 在九个协议中
+  召回 0.996-1.000，但干净标记率在 0.50-3.37% 之间。秋季是最
+  难的目标：夏季训练阈值标记 2.165% 的秋季干净航段，冬季训练
+  标记 3.373%，而秋季训练阈值迁移最好（夏季 0.947%、冬季
+  0.500%）。每个方向都需要按季节重新校准。序列 MLP 召回略低
+  （0.955-0.998），但跨日标记率持续更低（例如 B->A 为 1.413%，
+  序列 HGB 为 2.510%）。
+- **无监督序列检测器是互补而非强力。** 一步残差对注入故障排序
+  良好（AUC 0.953-0.980），几乎完美捕获位置跳变与 SOG 尖峰，但
+  在预算下召回仅 0.54-0.75，对航向翻转近乎盲视（0.003-0.243；
+  航向变化残差被六个标准化目标稀释），且标记率跨季节膨胀最
+  严重（冬->秋 5.738%）。ridge 残差召回略低、标记率通常更低。
+  Markov 模型恰相反：信号中断间隔召回 0.94-0.98，位置跳变
+  召回 0.000-0.047（瞬移时报告 SOG 不变，且状态无推算速度项
+  ——按构造如此）。等速误差以 1.000 捕获位置跳变、几乎抓不住
+  其他故障（合并 0.29-0.38）。同日 A 没有无监督检测器在合并
+  召回上优于 IsolationForest-6（0.745，标记率 1.220%）。
+- **秩集成被最弱成员拖累。** 将序列 HGB/MLP 的秩与残差检测器
+  平均得到 0.928-0.971 召回，在所有协议中显著低于序列 HGB
+  （Holm p < 0.001）——在固定标记预算下，把强监督检测器与弱
+  无监督检测器集成不是免费收益。
+
+![同日与跨日协议](figures/sequence_protocols.png)
+
+![同日 A 按故障类与严重程度的注入召回](figures/sequence_recall_by_severity.png)
+
+### 消融（同日 A，序列 HGB）
+
+| 窗口（前序航段数） | 维度 | 干净标记率 | 合并召回 | AUC |
+|---:|---:|---:|---:|---:|
+| 0（仅当前） | 23 | 1.550% | 0.997 | 0.999 |
+| 1 | 114 | 1.226% | 1.000 | 1.000 |
+| 3 | 140 | 1.228% | 0.997 | 1.000 |
+| 5 | 166 | 1.462% | 0.997 | 1.000 |
+| 8 | 205 | 1.675% | 0.996 | 0.999 |
+| 12 | 257 | 1.689% | 0.995 | 0.999 |
+
+| 特征组（窗口 8） | 维度 | 干净标记率 | 合并召回 |
+|---|---:|---:|---:|
+| 仅当前 | 23 | 1.550% | 0.997 |
+| 当前+滞后 | 127 | 1.685% | 0.997 |
+| 当前+汇总 | 101 | 1.665% | 0.996 |
+| 滞后+汇总（无当前） | 182 | 1.796% | 0.995 |
+| 全部组 | 205 | 1.675% | 0.996 |
+
+一个前序航段就够了：窗口 1 达到召回 1.000（四类故障全部）且
+标记率最低，每个更长窗口都以标记率换取零召回收益——与 v2 中
+IsolationForest 的上下文稀释模式相同。窗口 8 时没有特征组占优；
+即使没有当前航段，滞后+汇总召回也有 0.995，因为故障同样污染
+下一航段的上下文。Markov 平滑 alpha 单调地以召回换标记率
+（alpha 0.1：0.571 / 1.657%；alpha 10：0.505 / 1.375%）。
+
+![序列消融](figures/sequence_ablation.png)
+
+### 向秋季迁移的校准与共形
+
+与 v1.1.0 相同设计（拟合/校准/测试船舶不相交，**25% 人为注入
+发生率**），对象为序列分类器，在 6 月留出船舶（A）与秋季跨日
+船舶（C）上测试：
+
+| 检测器 | 变体 | ECE A | ECE C | Brier A | Brier C | 90% 共形覆盖 A | C | C 平均集大小 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 序列 HGB | 原始 | 0.0079 | 0.0053 | 0.0088 | 0.0069 | 0.843 | 0.843 | 0.843 |
+| 序列 HGB | Platt | 0.0024 | 0.0063 | 0.0070 | 0.0070 | 0.851 | 0.820 | 0.820 |
+| 序列 HGB | 等渗 | 0.0026 | 0.0073 | 0.0071 | 0.0074 | 0.875 | 0.880 | 0.880 |
+| 序列 MLP | 原始 | 0.0103 | 0.0127 | 0.0167 | 0.0168 | 0.876 | 0.857 | 0.864 |
+| 序列 MLP | Platt | 0.0041 | 0.0114 | 0.0160 | 0.0166 | 0.876 | 0.858 | 0.864 |
+| 序列 MLP | 等渗 | 0.0055 | 0.0113 | 0.0163 | 0.0168 | 0.913 | 0.907 | 0.916 |
+
+重校准改善同日 ECE（序列 HGB Platt 0.0079 -> 0.0024），但不改善
+秋季 ECE（原始已低）。90% 分割共形集对序列 HGB 在两个季节都
+覆盖不足（0.820-0.880；航段在船舶内聚集，可交换性只是近似），
+而等渗重校准的序列 MLP 覆盖接近目标（同日 0.913、秋季 0.907）。
+
+![序列分类器校准曲线](figures/calibration_sequence.png)
+
+### 误差分析与延迟
+
+同日 A，序列 HGB 仅漏检 2,366 次注入中的 10 次（5 次 +30 度
+航向翻转、5 次信号中断间隔）；其 844 个干净标记多为启发式
+"other"（667），集中于客船（281）、帆船（190）与休闲船（130）
+——只是候选解释，不是已验证误报。一步残差的漏检以航向翻转
+（882 次中 519 次）与间隔（356 次）为主；其干净标记以高速
+航行为主（984 个中 445 个；仅 HSC 船 464 个），与高级分析中
+One-Class SVM 的失效形态相同。Markov 漏检以位置跳变为主
+（600 次中 576 次），干净标记以低速抖动为主（826 个中 571 个）。
+各协议完整构成见 JSON（`error_analysis`）。
+
+![干净航段标记的空间分布](figures/map_flagged_segments.png)
+
+延迟（A 日模型包，共享云 VM；仅数量级）：序列特征提取约
+3,200 航段/秒（312 µs/航段，23 个扩展特征约 3,886 航段/秒），
+仍是流式瓶颈。单条评分：序列 MLP 0.47 ms，序列 HGB 4.69 ms
+（0.72 MB），一步残差 81 ms（六个 HGB 回归器，2.83 MB；ridge
+变体 1.15 ms、13 KB），秩集成 155 ms。批量 4096 吞吐：序列
+MLP 约 315k 航段/秒，序列 HGB 约 41k，残差约 6.9k。
+
+**复现：**
+
+```bash
+.venv/bin/python download_ais_sample.py --date 2024-09-15 --modulus 25  # 流式下载约 672 MB
+.venv/bin/python run_v12_analysis.py  # 写入 results/v12_results.{json,md} + figures
+# 或：marine-mobility v12 [--quick] [--window 1]
+```
+
+## 演示、笔记本与文档
+
+```bash
+marine-mobility demo --synthetic        # 合成原型，无需数据
+marine-mobility demo --out flagged.csv  # 规则 + 校准 IsolationForest
+                                        # 评分 6 月样本；标记航段 CSV
+```
+
+`notebooks/demo.ipynb` 交互式走读同一演示（评分、一次注入故障、
+标记航段地图）。[`docs/methods.md`](docs/methods.md) 记录测量设计
+与防泄漏控制；[`docs/reproducing.md`](docs/reproducing.md) 是逐步
+复现指南（一条命令 `./reproduce.sh`、Makefile 目标、Docker、
+质量门）。演示中的标记率是人工复核工作量，不是准确率——仍然
+没有异常真值。
+
 ## 合成原型（原始）
 
 纯 Python（仅标准库）海事轨迹分析研究原型，运行在虚构沿海海域的合成
@@ -1254,7 +1754,7 @@ docker build -t marine-mobility-analytics . && docker run --rm marine-mobility-a
 
 ```bash
 python evaluate.py      # 重新生成 results/results.md 与 results/results.json
-python -m pytest -q     # 运行单元、边界与集成测试（128 个测试）
+python -m pytest -q     # 运行单元、边界与集成测试（149 个测试）
 ```
 
 最小 Python API：
@@ -1282,7 +1782,10 @@ score, breakdown = biosecurity_risk(tracks[0], events=events)
   极地/全球航线）。
 - 无船舶元数据（类别、长度、吃水）、洋流/潮汐或多船交互特征
   （如船对船会合）。
-- 真实数据证据为同一区域两天、约 4% 船舶子样本；跨日标记率漂移表明
-  阈值需要按季节重新校准，校准/共形数值仅在所述人为 25% 注入发生率下
-  成立。延迟数值来自一台共享云 VM。
+- 真实数据证据为同一区域三天、约 4% 船舶子样本；跨日标记率漂移表明
+  每个方向都需要按季节重新校准阈值，校准/共形数值仅在所述人为 25%
+  注入发生率下成立。延迟数值来自一台共享云 VM。
+- 序列模型至多看到同一艘船的前 12 个航段；没有多船交互特征、没有
+  天气/交通上下文，也没有学到的深度序列模型（无循环/注意力网络——
+  序列 MLP 是展平窗口分类器）。地图图件是无海岸底图的经纬度图。
 - 采用 [MIT](LICENSE) 许可。

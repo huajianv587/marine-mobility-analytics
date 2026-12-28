@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "marine-mobility-analytics"
-version = "1.1.0"
+version = "1.2.0"
 description = "AIS vessel-trajectory analytics: transparent rules vs unsupervised and injected-fault-supervised detectors on real Danish AIS data, with honest no-ground-truth limits."
 readme = "README.md"
 license = "MIT"
@@ -49,6 +49,9 @@ py-modules = [
     "run_advanced_analysis",
     "run_v2_analysis",
     "run_cross_day_analysis",
+    "run_v12_analysis",
+    "sequence_models",
+    "demo",
     "calibration",
     "latency",
 ]
@@ -69,6 +72,7 @@ ignore = ["E501"]  # line length handled by formatter-style review, not CI
 # Thread caps must be set before numpy/scikit-learn load OpenMP.
 "run_v2_analysis.py" = ["E402"]
 "run_cross_day_analysis.py" = ["E402"]
+"run_v12_analysis.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"

@@ -5,7 +5,7 @@
 #   docker run --rm marine-mobility-analytics marine-mobility info
 #   docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" \
 #       -v "$PWD/figures:/app/figures" \
-#       marine-mobility-analytics python run_cross_day_analysis.py
+#       marine-mobility-analytics python run_v12_analysis.py
 #
 # AIS samples are never baked into the image (data/ is git-ignored and
 # docker-ignored); mount data/ or run the download command inside the
@@ -28,6 +28,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY pyproject.toml README.md LICENSE ./
 COPY *.py ./
 COPY tests/ ./tests/
+COPY notebooks/ ./notebooks/
+COPY docs/ ./docs/
 COPY config.example.json ./
 RUN pip install --no-cache-dir -e . --no-deps \
     && mkdir -p data results figures \

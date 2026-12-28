@@ -83,3 +83,16 @@ def test_strip_private_removes_underscore_keys():
            "nested": {"_x": 2, "b": [{"_y": 3, "c": 4}]}}
     assert strip_private(obj) == {"a": 1,
                                   "nested": {"b": [{"c": 4}]}}
+
+
+def test_strip_private_handles_int_keys():
+    """Regression: hour-bucket dicts have int keys; strip_private must
+    stringify them instead of crashing on k.startswith (v1.2.0 run)."""
+    import json
+
+    obj = {"_scored": object(), "by_hour_utc": {0: 3, 13: 5},
+           "nested": [{"_x": 1, "y": {2: "z"}}]}
+    out = strip_private(obj)
+    assert out == {"by_hour_utc": {"0": 3, "13": 5},
+                   "nested": [{"y": {"2": "z"}}]}
+    json.dumps(out)

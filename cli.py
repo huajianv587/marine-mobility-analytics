@@ -10,6 +10,9 @@ v2 pipeline. Examples::
     marine-mobility advanced --seed 42
     marine-mobility v2 --config config.example.json --log-level DEBUG
     marine-mobility cross-day --quick
+    marine-mobility v12 --quick
+    marine-mobility demo --synthetic
+    marine-mobility demo --out flagged.csv
     marine-mobility test
 """
 from __future__ import annotations
@@ -21,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 logger = logging.getLogger("marine_mobility")
 
 
@@ -82,6 +85,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--quick", action="store_true",
                    help="smaller injection/latency sizes for a smoke run")
+
+    p = sub.add_parser("v12",
+                       help="sequence models, third-day (autumn) "
+                            "generalisation, ablations, calibration, "
+                            "error analysis, map figures")
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--window", type=int, default=8,
+                   help="sequence window (previous segments)")
+    p.add_argument("--quick", action="store_true",
+                   help="smaller injection/ablation sizes (smoke run)")
+
+    p = sub.add_parser("demo",
+                       help="score a sample with rules + IsolationForest "
+                            "(or --synthetic for the no-data prototype)")
+    p.add_argument("--sample", default=None,
+                   help="DMA sample CSV (default: 2024-06-15 sample)")
+    p.add_argument("--out", default=None,
+                   help="write flagged segments to this CSV")
+    p.add_argument("--synthetic", action="store_true",
+                   help="run the synthetic prototype demo (no data needed)")
+    p.add_argument("--seed", type=int, default=42)
 
     sub.add_parser("test", help="run the pytest suite")
     return parser
@@ -146,6 +170,30 @@ def main(argv: list[str] | None = None) -> int:
         if args.quick:
             extra += ["--quick"]
         return _run_script("run_cross_day_analysis.py", extra)
+    if args.command == "v12":
+        extra = ["--seed", str(args.seed), "--window", str(args.window),
+                 "--log-level", args.log_level]
+        if args.quick:
+            extra += ["--quick"]
+        return _run_script("run_v12_analysis.py", extra)
+    if args.command == "demo":
+        from demo import (
+            DEFAULT_SAMPLE,
+            print_demo_summary,
+            run_synthetic_demo,
+            score_sample,
+        )
+
+        try:
+            summary = (run_synthetic_demo(seed=args.seed)
+                       if args.synthetic else
+                       score_sample(args.sample or DEFAULT_SAMPLE,
+                                    out_csv=args.out, seed=args.seed))
+        except FileNotFoundError as exc:
+            logger.error("%s", exc)
+            return 2
+        print_demo_summary(summary)
+        return 0
     if args.command == "test":
         return subprocess.call([sys.executable, "-m", "pytest", "-q"])
     return 2  # pragma: no cover

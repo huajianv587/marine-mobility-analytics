@@ -60,3 +60,25 @@ def test_cross_day_delegation(monkeypatch):
     assert "--quick" in calls[0][1] and "--seed" in calls[0][1]
     args = cli.build_parser().parse_args(["cross-day"])
     assert args.command == "cross-day" and args.seed == 42
+
+
+def test_v12_delegation(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli, "_run_script",
+                        lambda script, extra: calls.append((script, extra)) or 0)
+    assert cli.main(["v12", "--quick", "--window", "5"]) == 0
+    assert calls[0][0] == "run_v12_analysis.py"
+    assert "--quick" in calls[0][1] and "5" in calls[0][1]
+    args = cli.build_parser().parse_args(["v12"])
+    assert args.command == "v12" and args.window == 8
+
+
+def test_demo_synthetic_cli(capsys):
+    assert cli.main(["demo", "--synthetic"]) == 0
+    out = capsys.readouterr().out
+    assert "Synthetic demo" in out
+
+
+def test_demo_missing_sample_returns_2(tmp_path):
+    assert cli.main(["demo", "--sample",
+                     str(tmp_path / "missing.csv")]) == 2

@@ -8,3 +8,6 @@ build/
 dist/
 .coverage
 htmlcov/
+flagged_segments.csv
+demo_map.png
+*.log

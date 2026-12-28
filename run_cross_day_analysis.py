@@ -677,9 +677,11 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
 
 
 def strip_private(obj: Any) -> Any:
+    """Drop ``_private`` keys recursively; non-string keys (e.g. hour
+    buckets) are stringified so the result is JSON-serialisable."""
     if isinstance(obj, dict):
-        return {k: strip_private(v) for k, v in obj.items()
-                if not k.startswith("_")}
+        return {str(k): strip_private(v) for k, v in obj.items()
+                if not (isinstance(k, str) and k.startswith("_"))}
     if isinstance(obj, list):
         return [strip_private(v) for v in obj]
     return obj
