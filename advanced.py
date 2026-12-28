@@ -26,11 +26,11 @@ import copy
 import math
 import random
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import numpy as np
 
-from ais_real import FEATURE_NAMES, rule_flags, segment_features, segments_for_track
+from ais_real import segment_features, segments_for_track
 
 SEED = 42
 
@@ -358,7 +358,7 @@ def categorize_segment(seg):
 
 def flag_breakdown(segments, flags, rule_flag_arr=None):
     """Category / ship-type / hour counts among flagged segments."""
-    flagged = [s for s, f in zip(segments, flags) if f]
+    flagged = [s for s, f in zip(segments, flags, strict=True) if f]
     out = {
         "flagged": len(flagged),
         "by_category": dict(Counter(categorize_segment(s) for s in flagged)

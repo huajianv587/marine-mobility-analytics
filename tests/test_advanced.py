@@ -11,13 +11,24 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from advanced import (FEATURE_SETS, INJECTION_SEVERITIES, auc,
-                      build_injection_benchmark, categorize_segment,
-                      feature_matrix, find_injection_sites, fit_robust_z,
-                      flag_breakdown, inject_fault, jaccard,
-                      paired_bootstrap_recall, stratified_vessel_split,
-                      touched_segments, vessel_cluster_bootstrap,
-                      vessel_feature_vector)
+from advanced import (
+    FEATURE_SETS,
+    INJECTION_SEVERITIES,
+    auc,
+    build_injection_benchmark,
+    categorize_segment,
+    feature_matrix,
+    find_injection_sites,
+    fit_robust_z,
+    flag_breakdown,
+    inject_fault,
+    jaccard,
+    paired_bootstrap_recall,
+    stratified_vessel_split,
+    touched_segments,
+    vessel_cluster_bootstrap,
+    vessel_feature_vector,
+)
 from ais_real import RuleConfig, Segment, rule_flags, segments_for_track
 
 

@@ -16,14 +16,15 @@ available, otherwise a robust-z fallback that is labelled as such).
 from __future__ import annotations
 
 import csv
-import io
 import math
 import struct
 import urllib.request
 import zlib
-from collections import Counter, defaultdict
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 DMA_BASE = "http://aisdata.ais.dk"
 KEEP_COLUMNS = [
@@ -46,7 +47,7 @@ def dma_url(date: str) -> str:
     return f"{DMA_BASE}/{year}/aisdk-{date}.zip"
 
 
-def _f(x):
+def _f(x: Any) -> float | None:
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -54,7 +55,7 @@ def _f(x):
     return v if math.isfinite(v) else None
 
 
-def parse_dma_row(fields):
+def parse_dma_row(fields: Sequence[str]) -> dict[str, Any] | None:
     """Parse one DMA CSV row (list of strings) -> dict or None if unusable."""
     if len(fields) < 14:
         return None
@@ -68,7 +69,7 @@ def parse_dma_row(fields):
         return None
     try:
         ts = datetime.strptime(fields[_IDX["timestamp"]].strip(),
-                               "%d/%m/%Y %H:%M:%S").replace(tzinfo=timezone.utc)
+                               "%d/%m/%Y %H:%M:%S").replace(tzinfo=UTC)
     except ValueError:
         return None
     sog = _f(fields[_IDX["sog_kn"]])
@@ -90,14 +91,17 @@ def parse_dma_row(fields):
     }
 
 
-def stream_sample(url, out_path, modulus=25, max_kept=None, progress=None):
+def stream_sample(url: str, out_path: str, modulus: int = 25,
+                  max_kept: int | None = None,
+                  progress: Callable[[dict[str, Any]], None] | None = None
+                  ) -> dict[str, Any]:
     """Stream a DMA daily zip, keep rows with hash(MMSI) % modulus == 0.
 
     Returns stats dict. Only Class A/B mobiles are kept. The archive itself
     is never written to disk; decompression stops early if max_kept is hit.
     """
     req = urllib.request.Request(url, headers={"User-Agent": "marine-mobility-analytics/1.0"})
-    stats = {"url": url, "modulus": modulus, "rows_scanned": 0, "rows_kept": 0,
+    stats: dict[str, Any] = {"url": url, "modulus": modulus, "rows_scanned": 0, "rows_kept": 0,
              "compressed_bytes_read": 0, "content_length": None, "truncated": False}
     with urllib.request.urlopen(req, timeout=120) as resp, \
             open(out_path, "w", newline="", encoding="utf-8") as fh:
@@ -165,11 +169,12 @@ def stream_sample(url, out_path, modulus=25, max_kept=None, progress=None):
     return stats
 
 
-def load_sample(path):
+def load_sample(path: str) -> dict[int, list[dict[str, Any]]]:
     """Load sampled CSV -> dict mmsi -> list of ping dicts sorted by time."""
-    tracks = defaultdict(list)
+    tracks: dict[int, list[dict[str, Any]]] = defaultdict(list)
     with open(path, newline="", encoding="utf-8") as fh:
-        for r in csv.DictReader(fh):
+        for raw in csv.DictReader(fh):
+            r: dict[str, Any] = dict(raw)
             r["mmsi"] = int(r["mmsi"])
             for k in ("latitude", "longitude", "sog_kn", "cog_deg", "heading_deg"):
                 r[k] = _f(r[k])
@@ -180,7 +185,8 @@ def load_sample(path):
     return dict(tracks)
 
 
-def downsample(pings, min_interval_s=60.0):
+def downsample(pings: Sequence[dict[str, Any]],
+               min_interval_s: float = 60.0) -> list[dict[str, Any]]:
     """Keep at most one ping per min_interval_s (first ping always kept)."""
     out, last = [], None
     for p in pings:
@@ -190,7 +196,7 @@ def downsample(pings, min_interval_s=60.0):
     return out
 
 
-def haversine_km(lat1, lon1, lat2, lon2):
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
     dl = math.radians((lon2 - lon1 + 180.0) % 360.0 - 180.0)
@@ -198,7 +204,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 2 * EARTH_R_KM * math.asin(min(1.0, math.sqrt(a)))
 
 
-def angle_diff_deg(a, b):
+def angle_diff_deg(a: float, b: float) -> float:
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
@@ -222,9 +228,10 @@ class Segment:
     hour_utc: int = -1
 
 
-def segments_for_track(mmsi, pings, max_dt_s=6 * 3600.0):
+def segments_for_track(mmsi: int, pings: Sequence[dict[str, Any]],
+                       max_dt_s: float = 6 * 3600.0) -> list[Segment]:
     segs = []
-    for a, b in zip(pings, pings[1:]):
+    for a, b in zip(pings, pings[1:], strict=False):
         dt = b["ts"] - a["ts"]
         if dt <= 0 or dt > max_dt_s:
             continue
@@ -243,7 +250,7 @@ def segments_for_track(mmsi, pings, max_dt_s=6 * 3600.0):
             ship_type=a.get("ship_type") or "",
             navigational_status=a.get("navigational_status") or "",
             type_of_mobile=a.get("type_of_mobile") or "",
-            hour_utc=datetime.fromtimestamp(a["ts"], timezone.utc).hour))
+            hour_utc=datetime.fromtimestamp(a["ts"], UTC).hour))
     return segs
 
 
@@ -268,7 +275,7 @@ class RuleConfig:
 DEFAULT_RULES = RuleConfig()
 
 
-def rule_flags(seg, config=DEFAULT_RULES):
+def rule_flags(seg: Segment, config: RuleConfig = DEFAULT_RULES) -> set[str]:
     """Return set of rule names firing on one segment."""
     flags = set()
     if seg.dt_s >= config.gap_min * 60:
@@ -293,31 +300,35 @@ def rule_flags(seg, config=DEFAULT_RULES):
     return flags
 
 
-def dwell_episodes(pings, sog_max=0.5, min_duration_s=1800.0, max_gap_s=1800.0):
+def dwell_episodes(pings: Iterable[dict[str, Any]], sog_max: float = 0.5,
+                   min_duration_s: float = 1800.0,
+                   max_gap_s: float = 1800.0) -> list[tuple[float, float]]:
     """Contiguous slow/stopped episodes (port stay / anchorage proxy).
 
     This is a speed-based proxy only: no port polygons are used, so an
     episode may be at anchor, moored, or drifting slowly.
     """
-    episodes, start, last = [], None, None
+    episodes: list[tuple[float, float]] = []
+    start: float | None = None
+    last: float | None = None
     for p in pings:
         slow = p["sog_kn"] is not None and p["sog_kn"] <= sog_max
-        if slow and start is not None and p["ts"] - last <= max_gap_s:
+        if slow and start is not None and last is not None and p["ts"] - last <= max_gap_s:
             last = p["ts"]
         elif slow:
-            if start is not None and last - start >= min_duration_s:
+            if start is not None and last is not None and last - start >= min_duration_s:
                 episodes.append((start, last))
             start = last = p["ts"]
         else:
-            if start is not None and last - start >= min_duration_s:
+            if start is not None and last is not None and last - start >= min_duration_s:
                 episodes.append((start, last))
             start = last = None
-    if start is not None and last - start >= min_duration_s:
+    if start is not None and last is not None and last - start >= min_duration_s:
         episodes.append((start, last))
     return episodes
 
 
-def segment_features(seg):
+def segment_features(seg: Segment) -> list[float]:
     """Numeric feature vector for unsupervised detection (None -> 0 + flag)."""
     return [
         math.log1p(seg.dt_s),
@@ -333,7 +344,8 @@ FEATURE_NAMES = ["log_dt_s", "implied_kn", "sog_kn", "abs_sog_delta",
                  "cog_change_deg", "mismatch_kn"]
 
 
-def fit_isolation_forest(X, contamination=0.01, random_state=42):
+def fit_isolation_forest(X: Any, contamination: float = 0.01,
+                         random_state: int = 42) -> tuple[str, Callable, Callable]:
     """Return (model_name, predict_fn, score_fn) or robust-z fallback."""
     try:
         from sklearn.ensemble import IsolationForest

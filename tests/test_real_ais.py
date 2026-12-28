@@ -5,9 +5,16 @@ parsing/features/rules only and are not claimed to be real vessel data.
 """
 import csv
 
-from ais_real import (angle_diff_deg, downsample, dwell_episodes,
-                      haversine_km, parse_dma_row, rule_flags,
-                      segment_features, segments_for_track)
+from ais_real import (
+    angle_diff_deg,
+    downsample,
+    dwell_episodes,
+    haversine_km,
+    parse_dma_row,
+    rule_flags,
+    segment_features,
+    segments_for_track,
+)
 
 DMA_ROW = ("15/06/2024 00:00:00,Class A,219018682,56.716557,10.126195,"
            "Under way using engine,0.0,10.0,90.0,91,Unknown,Unknown,TEST,"

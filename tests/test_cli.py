@@ -1,0 +1,51 @@
+"""CLI tests: parser, info, config validation, delegation (mocked)."""
+import json
+
+import pytest
+
+import cli
+
+
+def test_parser_commands():
+    parser = cli.build_parser()
+    args = parser.parse_args(["v2", "--quick", "--seed", "7"])
+    assert args.command == "v2" and args.quick and args.seed == 7
+    args = parser.parse_args(["download", "--date", "2024-06-15"])
+    assert args.command == "download" and args.modulus == 25
+    with pytest.raises(SystemExit):
+        parser.parse_args(["bogus"])
+
+
+def test_info_runs(capsys):
+    assert cli.main(["info"]) == 0
+    out = capsys.readouterr().out
+    assert "marine-mobility-analytics" in out
+
+
+def test_v2_delegates_with_config(tmp_path, monkeypatch):
+    cfg_path = tmp_path / "cfg.json"
+    cfg_path.write_text(json.dumps({"seed": 3, "n_folds": 4}))
+    calls = []
+    monkeypatch.setattr(cli, "_run_script",
+                        lambda script, extra: calls.append((script, extra)) or 0)
+    assert cli.main(["v2", "--config", str(cfg_path), "--quick"]) == 0
+    script, extra = calls[0]
+    assert script == "run_v2_analysis.py"
+    assert "--config" in extra and "--quick" in extra
+
+
+def test_v2_rejects_bad_config(tmp_path, monkeypatch):
+    cfg_path = tmp_path / "bad.json"
+    cfg_path.write_text(json.dumps({"unknown_key": 1}))
+    monkeypatch.setattr(cli, "_run_script", lambda s, e: 0)
+    with pytest.raises(ValueError):
+        cli.main(["v2", "--config", str(cfg_path)])
+
+
+def test_advanced_delegation(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli, "_run_script",
+                        lambda script, extra: calls.append((script, extra)) or 0)
+    assert cli.main(["advanced", "--seed", "1"]) == 0
+    assert calls[0][0] == "run_advanced_analysis.py"
+    assert calls[0][1][:2] == ["--seed", "1"]

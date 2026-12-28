@@ -1,0 +1,136 @@
+"""Unified command-line interface: ``marine-mobility <command>``.
+
+Subcommands delegate to the analysis scripts (which remain runnable
+directly) and add structured logging plus JSON config support for the
+v2 pipeline. Examples::
+
+    marine-mobility info
+    marine-mobility download --date 2024-06-15 --modulus 25
+    marine-mobility real
+    marine-mobility advanced --seed 42
+    marine-mobility v2 --config config.example.json --log-level DEBUG
+    marine-mobility test
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import subprocess
+import sys
+from pathlib import Path
+
+__version__ = "1.1.0"
+logger = logging.getLogger("marine_mobility")
+
+
+def configure_logging(level: str = "INFO") -> None:
+    logging.basicConfig(
+        level=getattr(logging, level.upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S")
+
+
+def _run_script(script: str, extra: list[str]) -> int:
+    cmd = [sys.executable, script, *extra]
+    logger.info("running: %s", " ".join(cmd))
+    return subprocess.call(cmd)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="marine-mobility",
+        description="AIS vessel-trajectory analytics "
+                    "(rules vs ML detectors; no anomaly ground truth -- "
+                    "see README honest-limits section).")
+    parser.add_argument("--version", action="version",
+                        version=f"marine-mobility-analytics {__version__}")
+    parser.add_argument("--log-level", default="INFO",
+                        choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("info", help="print version, data/results inventory")
+
+    p = sub.add_parser("download", help="stream a DMA AIS daily sample")
+    p.add_argument("--date", default="2024-06-15")
+    p.add_argument("--modulus", type=int, default=25)
+
+    p = sub.add_parser("real", help="real-data rules vs IsolationForest")
+    p.add_argument("--sample", default=None)
+
+    p = sub.add_parser("advanced", help="matched baselines + ablations")
+    p.add_argument("--sample", default=None)
+    p.add_argument("--seed", type=int, default=42)
+
+    p = sub.add_parser("v2", help="extended features, HGB/autoencoder, "
+                                  "vessel-group CV, statistical tests")
+    p.add_argument("--sample", default=None)
+    p.add_argument("--config", default=None,
+                   help="JSON file with V2Config keys "
+                        "(see config.example.json)")
+    p.add_argument("--seed", type=int, default=None,
+                   help="override config seed")
+    p.add_argument("--quick", action="store_true",
+                   help="smaller CV/injection sizes for a smoke run")
+
+    sub.add_parser("test", help="run the pytest suite")
+    return parser
+
+
+def _info() -> int:
+    root = Path.cwd()
+    print(f"marine-mobility-analytics {__version__}")
+    for label, pattern in [("data samples", "data/aisdk-*-sample-*.csv"),
+                           ("results", "results/*"),
+                           ("figures", "figures/*")]:
+        files = sorted(root.glob(pattern))
+        print(f"{label}: {len(files)} file(s)")
+        for f in files:
+            print(f"  {f.relative_to(root)} ({f.stat().st_size:,} bytes)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    configure_logging(args.log_level)
+    if args.command == "info":
+        return _info()
+    if args.command == "download":
+        return _run_script("download_ais_sample.py",
+                           ["--date", args.date,
+                            "--modulus", str(args.modulus)])
+    if args.command == "real":
+        extra: list[str] = ["--sample", args.sample] if args.sample else []
+        return _run_script("run_real_analysis.py", extra)
+    if args.command == "advanced":
+        extra = ["--seed", str(args.seed)]
+        if args.sample:
+            extra += ["--sample", args.sample]
+        return _run_script("run_advanced_analysis.py", extra)
+    if args.command == "v2":
+        # Validate config here so CLI errors are early and clear; the
+        # runner re-reads it.
+        if args.config:
+            from trajectory_features import V2Config
+
+            cfg = V2Config.from_dict(
+                json.loads(Path(args.config).read_text(encoding="utf-8")))
+            logger.info("config ok: %s", cfg.to_dict())
+        extra = []
+        if args.sample:
+            extra += ["--sample", args.sample]
+        if args.config:
+            extra += ["--config", args.config]
+        if args.seed is not None:
+            extra += ["--seed", str(args.seed)]
+        if args.quick:
+            extra += ["--quick"]
+        extra += ["--log-level", args.log_level]
+        return _run_script("run_v2_analysis.py", extra)
+    if args.command == "test":
+        return subprocess.call([sys.executable, "-m", "pytest", "-q"])
+    return 2  # pragma: no cover
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

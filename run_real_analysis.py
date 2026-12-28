@@ -11,18 +11,23 @@ import argparse
 import copy
 import glob
 import json
-import math
 import os
 import random
-import statistics
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 
-from ais_real import (FEATURE_NAMES, downsample, dwell_episodes,
-                      fit_isolation_forest, load_sample, rule_flags,
-                      segment_features, segments_for_track)
+from ais_real import (
+    FEATURE_NAMES,
+    downsample,
+    dwell_episodes,
+    fit_isolation_forest,
+    load_sample,
+    rule_flags,
+    segment_features,
+    segments_for_track,
+)
 
 
 def pct(xs, q):
@@ -37,7 +42,8 @@ def main():
     sample = args.sample or sorted(glob.glob("data/aisdk-*-sample-*.csv"))[-1]
     meta = {}
     if os.path.exists(sample + ".meta.json"):
-        meta = json.load(open(sample + ".meta.json"))
+        with open(sample + ".meta.json", encoding="utf-8") as fh:
+            meta = json.load(fh)
 
     tracks_raw = load_sample(sample)
     n_messages_raw = sum(len(v) for v in tracks_raw.values())
@@ -75,7 +81,7 @@ def main():
     vessels = sorted(tracks)
     rng.shuffle(vessels)
     half = len(vessels) // 2
-    train_v, test_v = set(vessels[:half]), set(vessels[half:])
+    train_v = set(vessels[:half])
     X_all = np.array([segment_features(s) for s in segs], dtype=float)
     is_train = np.array([s.mmsi in train_v for s in segs])
     cap = 120000
@@ -148,8 +154,8 @@ def main():
             "vessels_with_at_least_5_pings_after_downsample": len(tracks),
             "messages_after_60s_downsample": n_messages,
             "time_window_utc": [
-                datetime.fromtimestamp(t_min, timezone.utc).isoformat(),
-                datetime.fromtimestamp(t_max, timezone.utc).isoformat()],
+                datetime.fromtimestamp(t_min, UTC).isoformat(),
+                datetime.fromtimestamp(t_max, UTC).isoformat()],
             "bbox_lat": [min(p["latitude"] for p in all_pings),
                          max(p["latitude"] for p in all_pings)],
             "bbox_lon": [min(p["longitude"] for p in all_pings),

@@ -1,0 +1,9 @@
+{
+  "seed": 42,
+  "target_rate": 0.01,
+  "context_window": 5,
+  "n_folds": 5,
+  "cv_n_per_cell": 75,
+  "final_n_per_cell": 150,
+  "n_boot": 1000
+}

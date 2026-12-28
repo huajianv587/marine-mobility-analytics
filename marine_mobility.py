@@ -230,7 +230,7 @@ def _point_in_ring(
         xj, yj = xy[(i + 1) % n]
         if (xi > 0.0) != (xj > 0.0):
             y_at = yi + (0.0 - xi) * (yj - yi) / (xj - xi)
-            if 0.0 < y_at:
+            if y_at > 0.0:
                 inside = not inside
     return inside
 
@@ -930,7 +930,7 @@ def _cluster_radius_km(pings: list[Ping]) -> float:
 def _mean_implied_speed_kn(pings: list[Ping]) -> float:
     total_km = 0.0
     total_hr = 0.0
-    for prev, cur in zip(pings, pings[1:]):
+    for prev, cur in zip(pings, pings[1:], strict=False):
         dt_hr = (cur.t_min - prev.t_min) / 60.0
         if dt_hr > 0.0:
             total_km += haversine_km((prev.lat, prev.lon), (cur.lat, cur.lon))
@@ -1042,7 +1042,7 @@ def detect_loitering(
         # Pass 2: implied slow drift inside the zone (catches spoofed high SOG).
         if use_implied_speed and len(pings) >= 2:
             imp_run: list[Ping] = []
-            for prev, cur in zip(pings, pings[1:]):
+            for prev, cur in zip(pings, pings[1:], strict=False):
                 dt_min = cur.t_min - prev.t_min
                 in_both = zone.contains(prev.lat, prev.lon) and zone.contains(cur.lat, cur.lon)
                 if not in_both or dt_min <= 0.0 or dt_min > max_gap_min:
@@ -1096,7 +1096,7 @@ def detect_speed_anomalies(
     """
     events: list[Event] = []
     pings = sort_pings(track.pings)
-    for prev, cur in zip(pings, pings[1:]):
+    for prev, cur in zip(pings, pings[1:], strict=False):
         dt = cur.t_min - prev.t_min
         if dt <= 0.0:
             continue
@@ -1137,7 +1137,7 @@ def detect_heading_anomalies(
     """
     events: list[Event] = []
     pings = sort_pings(track.pings)
-    for prev, cur in zip(pings, pings[1:]):
+    for prev, cur in zip(pings, pings[1:], strict=False):
         dt = cur.t_min - prev.t_min
         if dt <= 0.0:
             continue
@@ -1175,7 +1175,7 @@ def detect_gap_anomalies(
     events: list[Event] = []
     pings = sort_pings(track.pings)
     protected = [z for z in zones if z.kind == "protected"]
-    for prev, cur in zip(pings, pings[1:]):
+    for prev, cur in zip(pings, pings[1:], strict=False):
         dt = cur.t_min - prev.t_min
         if dt < min_gap_min:
             continue
@@ -1218,7 +1218,7 @@ def detect_kinematic_anomalies(
     """
     events: list[Event] = []
     pings = sort_pings(track.pings)
-    for prev, cur in zip(pings, pings[1:]):
+    for prev, cur in zip(pings, pings[1:], strict=False):
         dt = cur.t_min - prev.t_min
         if dt < min_dt_min:
             continue

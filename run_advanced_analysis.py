@@ -20,22 +20,40 @@ import hashlib
 import json
 import os
 import platform
-import sys
 import time
 from collections import Counter, defaultdict
 from dataclasses import replace
 
 import numpy as np
 
-from advanced import (FEATURE_SETS, INJECTION_SEVERITIES, SEED, auc,
-                      build_injection_benchmark, categorize_segment,
-                      cluster_vessels, feature_matrix, find_injection_sites,
-                      fit_baselines, fit_isolation_forest_det, flag_breakdown,
-                      jaccard, paired_bootstrap_recall,
-                      stratified_vessel_split, vessel_cluster_bootstrap,
-                      vessel_feature_vector, VESSEL_FEATURE_NAMES)
-from ais_real import (FEATURE_NAMES, RuleConfig, downsample, dwell_episodes,
-                      load_sample, rule_flags, segments_for_track)
+from advanced import (
+    FEATURE_SETS,
+    INJECTION_SEVERITIES,
+    SEED,
+    VESSEL_FEATURE_NAMES,
+    auc,
+    build_injection_benchmark,
+    cluster_vessels,
+    feature_matrix,
+    find_injection_sites,
+    fit_baselines,
+    fit_isolation_forest_det,
+    flag_breakdown,
+    jaccard,
+    paired_bootstrap_recall,
+    stratified_vessel_split,
+    vessel_cluster_bootstrap,
+    vessel_feature_vector,
+)
+from ais_real import (
+    FEATURE_NAMES,
+    RuleConfig,
+    downsample,
+    dwell_episodes,
+    load_sample,
+    rule_flags,
+    segments_for_track,
+)
 
 TARGET_RATE = 0.01
 N_PER_CELL = 150
@@ -67,7 +85,6 @@ def main():
     vessel_types = {m: (p[len(p) // 2]["ship_type"] or "(blank)")
                     for m, p in tracks.items()}
     train_vessels, test_vessels = stratified_vessel_split(vessel_types, seed=seed)
-    train_set, test_set = set(train_vessels), set(test_vessels)
 
     segs_by_vessel = {m: segments_for_track(m, p) for m, p in tracks.items()}
     train_segs = [s for m in train_vessels for s in segs_by_vessel[m]]

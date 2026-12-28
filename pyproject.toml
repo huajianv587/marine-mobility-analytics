@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marine-mobility-analytics"
+version = "1.1.0"
+description = "AIS vessel-trajectory analytics: transparent rules vs unsupervised and injected-fault-supervised detectors on real Danish AIS data, with honest no-ground-truth limits."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Huajian Jiang" }]
+keywords = ["ais", "anomaly-detection", "trajectory", "maritime", "scikit-learn"]
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "scikit-learn==1.10.0",
+    "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+marine-mobility = "cli:main"
+
+[project.urls]
+Homepage = "https://github.com/huajianv587/marine-mobility-analytics"
+
+# Flat-layout research codebase: modules are shipped as top-level
+# py-modules so existing imports (``from ais_real import ...``) and
+# script entry points keep working unchanged after ``pip install -e .``.
+[tool.setuptools]
+py-modules = [
+    "marine_mobility",
+    "ais_real",
+    "advanced",
+    "trajectory_features",
+    "stats_tests",
+    "cli",
+    "evaluate",
+    "download_ais_sample",
+    "run_real_analysis",
+    "run_advanced_analysis",
+    "run_v2_analysis",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]  # line length handled by formatter-style review, not CI
+
+[tool.ruff.lint.per-file-ignores]
+# Thread caps must be set before numpy/scikit-learn load OpenMP.
+"run_v2_analysis.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+# Fully-typed v2 modules are checked strictly; legacy research modules
+# are checked for syntax/import errors only (see Makefile typecheck).
+ignore_missing_imports = true
+warn_unused_ignores = false
