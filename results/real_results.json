@@ -1,0 +1,138 @@
+{
+  "source": {
+    "provider": "Danish Maritime Authority / Danish Emergency Management Agency",
+    "archive_url": "http://aisdata.ais.dk/2024/aisdk-2024-06-15.zip",
+    "licence": "Free historical download, no signup; re-use under Danish PSI Act; cite DMA",
+    "rows_scanned_in_archive": 19279718,
+    "archive_content_length_bytes": "674788732",
+    "compressed_bytes_read": 674788732,
+    "sample_rule": "Class A/B and hash(MMSI) % 25 == 0",
+    "sample_file": "data/aisdk-2024-06-15-sample-mod25.csv"
+  },
+  "sample": {
+    "messages_kept_raw": 605980,
+    "vessels_with_at_least_5_pings_after_downsample": 194,
+    "messages_after_60s_downsample": 102943,
+    "time_window_utc": [
+      "2024-06-15T00:00:00+00:00",
+      "2024-06-15T23:59:58+00:00"
+    ],
+    "bbox_lat": [
+      53.837918,
+      58.052848
+    ],
+    "bbox_lon": [
+      4.490033,
+      18.952052
+    ],
+    "mobile_types": {
+      "Class A": 63635,
+      "Class B": 39308
+    },
+    "ship_types_per_vessel_midping": {
+      "Pleasure": 50,
+      "Sailing": 48,
+      "Fishing": 24,
+      "Cargo": 20,
+      "Passenger": 13,
+      "Other": 8,
+      "Undefined": 7,
+      "Tanker": 6,
+      "Military": 5,
+      "Tug": 4
+    },
+    "navigational_status_top": {
+      "Unknown value": 45766,
+      "Under way using engine": 32601,
+      "Engaged in fishing": 12949,
+      "Moored": 7957,
+      "Restricted maneuverability": 2142,
+      "Reserved for future amendment [HSC]": 932,
+      "Aground": 474,
+      "At anchor": 122
+    },
+    "sog_kn_percentiles": {
+      "p50": 0.0,
+      "p90": 10.7,
+      "p99": 20.4,
+      "p100": 33.8
+    },
+    "segments": 102736,
+    "segment_dt_s_median": 64.0,
+    "vessel_track_distance_km_median": 1.1465492057277948,
+    "vessel_track_distance_km_p90": 208.98355535144933
+  },
+  "dwell_proxy_sog_le_0p5kn_at_least_30min": {
+    "episodes": 319,
+    "vessels_with_at_least_one": 151,
+    "duration_hours_median": 3.5194444444444444,
+    "duration_hours_p90": 23.95,
+    "note": "speed-based proxy only; no port polygons (moored/anchored/drifting not distinguished)"
+  },
+  "rules": {
+    "counts": {
+      "kinematic": 15,
+      "gap": 141,
+      "heading_jump": 137,
+      "speed_jump": 9
+    },
+    "any_rule_segments": 300,
+    "any_rule_rate": 0.0029201059025073975
+  },
+  "unsupervised": {
+    "model": "IsolationForest (scikit-learn)",
+    "features": [
+      "log_dt_s",
+      "implied_kn",
+      "sog_kn",
+      "abs_sog_delta",
+      "cog_change_deg",
+      "mismatch_kn"
+    ],
+    "contamination": 0.01,
+    "train_segments": 46449,
+    "flag_rate_train_vessels": 0.010010979784279532,
+    "flag_rate_heldout_vessels": 0.0070353722884502635,
+    "flagged_segments": 861,
+    "overlap_with_rules_both": 130,
+    "overlap_jaccard": 0.12609117361784675,
+    "feature_medians_flagged": {
+      "log_dt_s": 4.219507705176107,
+      "implied_kn": 3.7138141440424244,
+      "sog_kn": 5.6,
+      "abs_sog_delta": 2.3999999999999995,
+      "cog_change_deg": 53.10000000000002,
+      "mismatch_kn": 1.1036230243228053
+    },
+    "feature_medians_rest": {
+      "log_dt_s": 4.174387269895637,
+      "implied_kn": 0.03053203876368484,
+      "sog_kn": 0.0,
+      "abs_sog_delta": 0.0,
+      "cog_change_deg": 0.09999999999999432,
+      "mismatch_kn": 0.03191167992537596
+    }
+  },
+  "injected_anomaly_evaluation": {
+    "note": "faults injected into real tracks; NOT real-world accuracy",
+    "clean_segment_rule_flag_rate": 0.0029201059025073975,
+    "clean_segment_ml_flag_rate": 0.008380703940196231,
+    "by_kind": {
+      "position_jump": {
+        "n": 200,
+        "rule_recall": 1.0,
+        "ml_recall": 1.0
+      },
+      "sog_spike": {
+        "n": 200,
+        "rule_recall": 0.995,
+        "ml_recall": 1.0
+      },
+      "course_flip": {
+        "n": 200,
+        "rule_recall": 1.0,
+        "ml_recall": 0.3
+      }
+    }
+  }
+}
