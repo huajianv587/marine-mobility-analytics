@@ -1,3 +1,2 @@
-# Only needed for the real-data pipeline (synthetic prototype is stdlib-only).
-numpy>=1.24
-scikit-learn>=1.3
+# Backwards-compatible alias: pinned dependencies now live in requirements.txt.
+-r requirements.txt

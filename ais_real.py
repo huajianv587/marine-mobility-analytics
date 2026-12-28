@@ -214,6 +214,12 @@ class Segment:
     sog_delta: float | None
     cog_change: float | None
     mismatch_kn: float | None
+    # Optional metadata copied from the first ping (for error analysis);
+    # defaults keep hand-built segments in tests working.
+    ship_type: str = ""
+    navigational_status: str = ""
+    type_of_mobile: str = ""
+    hour_utc: int = -1
 
 
 def segments_for_track(mmsi, pings, max_dt_s=6 * 3600.0):
@@ -231,30 +237,58 @@ def segments_for_track(mmsi, pings, max_dt_s=6 * 3600.0):
             a["cog_deg"] is not None and b["cog_deg"] is not None) else None
         mismatch = abs(implied - (a["sog_kn"] + b["sog_kn"]) / 2.0) if (
             a["sog_kn"] is not None and b["sog_kn"] is not None) else None
-        segs.append(Segment(mmsi, a["ts"], dt, dist, implied,
-                            a["sog_kn"], b["sog_kn"], sog_delta,
-                            cog_change, mismatch))
+        segs.append(Segment(
+            mmsi, a["ts"], dt, dist, implied,
+            a["sog_kn"], b["sog_kn"], sog_delta, cog_change, mismatch,
+            ship_type=a.get("ship_type") or "",
+            navigational_status=a.get("navigational_status") or "",
+            type_of_mobile=a.get("type_of_mobile") or "",
+            hour_utc=datetime.fromtimestamp(a["ts"], timezone.utc).hour))
     return segs
 
 
 # ---- transparent rules (thresholds adapted from the synthetic prototype) ----
-def rule_flags(seg):
+@dataclass(frozen=True)
+class RuleConfig:
+    """Rule thresholds; defaults reproduce the original hand-set values.
+
+    Exposed as a config (rather than literals) so threshold-sensitivity
+    ablations vary one threshold at a time without editing code.
+    """
+    gap_min: float = 45.0
+    kinematic_implied_kn: float = 35.0
+    kinematic_mismatch_kn: float = 12.0
+    speed_jump_kn: float = 8.0
+    speed_jump_rate_kn_per_min: float = 0.5
+    heading_jump_deg: float = 70.0
+    heading_jump_rate_deg_per_min: float = 4.0
+    underway_kn: float = 3.0
+
+
+DEFAULT_RULES = RuleConfig()
+
+
+def rule_flags(seg, config=DEFAULT_RULES):
     """Return set of rule names firing on one segment."""
     flags = set()
-    if seg.dt_s >= 45 * 60:
+    if seg.dt_s >= config.gap_min * 60:
         flags.add("gap")
-    if seg.dt_s >= 60 and (seg.implied_kn > 35.0 or
-                           (seg.mismatch_kn is not None and seg.mismatch_kn >= 12.0)):
+    if seg.dt_s >= 60 and (seg.implied_kn > config.kinematic_implied_kn or
+                           (seg.mismatch_kn is not None
+                            and seg.mismatch_kn >= config.kinematic_mismatch_kn)):
         flags.add("kinematic")
-    if (seg.sog0 is not None and seg.sog1 is not None
-            and seg.sog0 >= 3.0 and seg.sog1 >= 3.0
-            and seg.sog_delta is not None and abs(seg.sog_delta) >= 8.0
-            and abs(seg.sog_delta) / (seg.dt_s / 60.0) >= 0.5):
+    underway = (seg.sog0 is not None and seg.sog1 is not None
+                and seg.sog0 >= config.underway_kn
+                and seg.sog1 >= config.underway_kn)
+    if (underway and seg.sog_delta is not None
+            and abs(seg.sog_delta) >= config.speed_jump_kn
+            and abs(seg.sog_delta) / (seg.dt_s / 60.0)
+            >= config.speed_jump_rate_kn_per_min):
         flags.add("speed_jump")
-    if (seg.sog0 is not None and seg.sog1 is not None
-            and seg.sog0 >= 3.0 and seg.sog1 >= 3.0
-            and seg.cog_change is not None and seg.cog_change >= 70.0
-            and seg.cog_change / (seg.dt_s / 60.0) >= 4.0):
+    if (underway and seg.cog_change is not None
+            and seg.cog_change >= config.heading_jump_deg
+            and seg.cog_change / (seg.dt_s / 60.0)
+            >= config.heading_jump_rate_deg_per_min):
         flags.add("heading_jump")
     return flags
 

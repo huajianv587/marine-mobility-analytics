@@ -1,0 +1,1246 @@
+{
+  "meta": {
+    "seed": 42,
+    "sample_file": "data/aisdk-2024-06-15-sample-mod25.csv",
+    "sample_sha256": "77acb78a4e2b4c60dbe6094090c7060f4570c37d39c3064fef6e9e29aacddd41",
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "scikit_learn": "1.10.0",
+    "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "runtime_seconds": 123.4,
+    "target_train_flag_rate_ml": 0.01,
+    "injections_per_cell_target": 150,
+    "bootstrap_resamples": 1000
+  },
+  "split": {
+    "method": "stratified by per-vessel ship type, disjoint vessels",
+    "train_vessels": 96,
+    "test_vessels": 98,
+    "train_segments": 52341,
+    "test_segments": 50395,
+    "train_ship_types": {
+      "Pleasure": 25,
+      "Sailing": 24,
+      "Fishing": 12,
+      "Cargo": 10,
+      "Passenger": 6,
+      "Other": 4,
+      "Undefined": 4,
+      "Tanker": 3,
+      "Military": 2,
+      "Dredging": 2,
+      "Tug": 2,
+      "HSC": 1,
+      "SAR": 1
+    },
+    "test_ship_types": {
+      "Pleasure": 25,
+      "Sailing": 24,
+      "Fishing": 12,
+      "Cargo": 10,
+      "Passenger": 7,
+      "Other": 4,
+      "Undefined": 3,
+      "Military": 3,
+      "Tanker": 3,
+      "Tug": 2,
+      "HSC": 1,
+      "Pilot": 1,
+      "SAR": 1,
+      "Dredging": 1,
+      "Port tender": 1
+    }
+  },
+  "baselines": {
+    "rules": {
+      "note": "transparent thresholds (RuleConfig defaults), not calibrated to a flag rate",
+      "train_flag_rate": 0.003305248275730307,
+      "heldout_flag_rate": 0.002520091278896716,
+      "heldout_flagged": 127,
+      "pooled_injected_recall": {
+        "n": 2366,
+        "recall": 0.6424344885883347,
+        "ci95": [
+          0.6217032967032967,
+          0.6631445477599324
+        ]
+      },
+      "severe_only_injected_recall": 1.0
+    },
+    "isolation_forest": {
+      "note": "200 trees, contamination=0.01",
+      "train_segments_used_for_fit": 52341,
+      "threshold_train_quantile": 0.99,
+      "train_flag_rate": 0.010011272234003936,
+      "heldout_flag_rate": 0.012203591626153388,
+      "heldout_flagged": 615,
+      "jaccard_with_rules_heldout": 0.09925925925925926,
+      "pooled_injected_recall": {
+        "n": 2366,
+        "recall": 0.7447168216398986,
+        "ci95": [
+          0.7252747252747253,
+          0.7616229923922232
+        ],
+        "diff_vs_b": {
+          "estimate": 0.10228233305156387,
+          "ci95": [
+            0.07944843617920533,
+            0.1259509721048182
+          ]
+        }
+      },
+      "severe_only_injected_recall": 0.8316151202749141
+    },
+    "lof": {
+      "note": "novelty=True, k=20, RobustScaler, train subsampled to 20000 segments",
+      "train_segments_used_for_fit": 52341,
+      "threshold_train_quantile": 0.99,
+      "train_flag_rate": 0.010011272234003936,
+      "heldout_flag_rate": 0.016112709594205774,
+      "heldout_flagged": 812,
+      "jaccard_with_rules_heldout": 0.0021344717182497333,
+      "pooled_injected_recall": {
+        "n": 2366,
+        "recall": 0.26162299239222314,
+        "ci95": [
+          0.24344885883347422,
+          0.2785291631445478
+        ],
+        "diff_vs_b": {
+          "estimate": -0.3808114961961116,
+          "ci95": [
+            -0.4006868131868132,
+            -0.360524091293322
+          ]
+        }
+      },
+      "severe_only_injected_recall": 0.2663230240549828
+    },
+    "one_class_svm": {
+      "note": "RBF kernel, nu=0.01, gamma='scale', RobustScaler, train subsampled to 10000 segments",
+      "train_segments_used_for_fit": 52341,
+      "threshold_train_quantile": 0.99,
+      "train_flag_rate": 0.010011272234003936,
+      "heldout_flag_rate": 0.022264113503323742,
+      "heldout_flagged": 1122,
+      "jaccard_with_rules_heldout": 0.06843455945252352,
+      "pooled_injected_recall": {
+        "n": 2366,
+        "recall": 0.7688081149619611,
+        "ci95": [
+          0.7506339814032121,
+          0.7852916314454776
+        ],
+        "diff_vs_b": {
+          "estimate": 0.12637362637362637,
+          "ci95": [
+            0.10693153000845312,
+            0.147083685545224
+          ]
+        }
+      },
+      "severe_only_injected_recall": 0.9192439862542955
+    },
+    "robust_z": {
+      "note": "max |median/MAD z| over features",
+      "train_segments_used_for_fit": 52341,
+      "threshold_train_quantile": 0.99,
+      "train_flag_rate": 0.009953955789916128,
+      "heldout_flag_rate": 0.015080861196547276,
+      "heldout_flagged": 760,
+      "jaccard_with_rules_heldout": 0.005668934240362812,
+      "pooled_injected_recall": {
+        "n": 2366,
+        "recall": 0.3355874894336433,
+        "ci95": [
+          0.31740278951817413,
+          0.3537616229923922
+        ],
+        "diff_vs_b": {
+          "estimate": -0.30684699915469144,
+          "ci95": [
+            -0.32629966187658493,
+            -0.28739433643279794
+          ]
+        }
+      },
+      "severe_only_injected_recall": 0.5360824742268041
+    }
+  },
+  "injected_benchmark": {
+    "note": "Faults injected into held-out real tracks; paired sites across kinds/severities. NOT real-world accuracy. AUC compares injected-segment scores with clean held-out segment scores.",
+    "sites_available_heldout": 9718,
+    "total_injections": 2366,
+    "cells": {
+      "position_jump:2.2km": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 0.98,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 0.9933333333333333,
+        "isolation_forest_auc_vs_clean_heldout": 0.9969911036147766,
+        "lof_auc_vs_clean_heldout": 0.9851888745576611,
+        "one_class_svm_auc_vs_clean_heldout": 0.9999576677580447,
+        "robust_z_auc_vs_clean_heldout": 0.9995811753811555
+      },
+      "position_jump:5.6km": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 1.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 1.0,
+        "isolation_forest_auc_vs_clean_heldout": 0.997079339881602,
+        "lof_auc_vs_clean_heldout": 0.9853390217283461,
+        "one_class_svm_auc_vs_clean_heldout": 0.9999603135231669,
+        "robust_z_auc_vs_clean_heldout": 0.9999796276085591
+      },
+      "position_jump:11km": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 1.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 1.0,
+        "isolation_forest_auc_vs_clean_heldout": 0.997082911664517,
+        "lof_auc_vs_clean_heldout": 0.985340080034395,
+        "one_class_svm_auc_vs_clean_heldout": 0.9999603135231669,
+        "robust_z_auc_vs_clean_heldout": 0.9999801567615835
+      },
+      "position_jump:22km": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 1.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 1.0,
+        "isolation_forest_auc_vs_clean_heldout": 0.9970841022588219,
+        "lof_auc_vs_clean_heldout": 0.985340080034395,
+        "one_class_svm_auc_vs_clean_heldout": 0.9999603135231669,
+        "robust_z_auc_vs_clean_heldout": 0.9999801567615835
+      },
+      "sog_spike:+3kn": {
+        "n": 150,
+        "rules_recall": 0.013333333333333334,
+        "isolation_forest_recall": 0.9866666666666667,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9953351192247908,
+        "lof_auc_vs_clean_heldout": 0.888687502067004,
+        "one_class_svm_auc_vs_clean_heldout": 0.9959501273274465,
+        "robust_z_auc_vs_clean_heldout": 0.8052142739028343
+      },
+      "sog_spike:+6kn": {
+        "n": 150,
+        "rules_recall": 0.04,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.999098587822866,
+        "lof_auc_vs_clean_heldout": 0.9066204980652842,
+        "one_class_svm_auc_vs_clean_heldout": 0.9989811158514403,
+        "robust_z_auc_vs_clean_heldout": 0.8052142739028343
+      },
+      "sog_spike:+10kn": {
+        "n": 150,
+        "rules_recall": 0.9933333333333333,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9996348182690081,
+        "lof_auc_vs_clean_heldout": 0.9722950028111255,
+        "one_class_svm_auc_vs_clean_heldout": 0.9998709528061647,
+        "robust_z_auc_vs_clean_heldout": 0.8088838178390714
+      },
+      "sog_spike:+15kn": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 1.0,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 1.0,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9998002447332738,
+        "lof_auc_vs_clean_heldout": 0.9815527995502199,
+        "one_class_svm_auc_vs_clean_heldout": 0.9999603135231669,
+        "robust_z_auc_vs_clean_heldout": 0.8331999867711744
+      },
+      "course_flip:+30deg": {
+        "n": 150,
+        "rules_recall": 0.013333333333333334,
+        "isolation_forest_recall": 0.14,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 0.09333333333333334,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9401086086582664,
+        "lof_auc_vs_clean_heldout": 0.9011655918245858,
+        "one_class_svm_auc_vs_clean_heldout": 0.2716437477262956,
+        "robust_z_auc_vs_clean_heldout": 0.8077997817243774
+      },
+      "course_flip:+60deg": {
+        "n": 150,
+        "rules_recall": 0.08666666666666667,
+        "isolation_forest_recall": 0.20666666666666667,
+        "lof_recall": 0.013333333333333334,
+        "one_class_svm_recall": 0.34,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9637964083738466,
+        "lof_auc_vs_clean_heldout": 0.9310813903495717,
+        "one_class_svm_auc_vs_clean_heldout": 0.7498898700267884,
+        "robust_z_auc_vs_clean_heldout": 0.8579762542580283
+      },
+      "course_flip:+120deg": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 0.2866666666666667,
+        "lof_recall": 0.006666666666666667,
+        "one_class_svm_recall": 0.7533333333333333,
+        "robust_z_recall": 0.013333333333333334,
+        "isolation_forest_auc_vs_clean_heldout": 0.9770524853656116,
+        "lof_auc_vs_clean_heldout": 0.9437364817938287,
+        "one_class_svm_auc_vs_clean_heldout": 0.9338200218275623,
+        "robust_z_auc_vs_clean_heldout": 0.9456541323544002
+      },
+      "course_flip:+180deg": {
+        "n": 150,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 0.4866666666666667,
+        "lof_recall": 0.0,
+        "one_class_svm_recall": 0.9133333333333333,
+        "robust_z_recall": 0.9866666666666667,
+        "isolation_forest_auc_vs_clean_heldout": 0.9875279955021993,
+        "lof_auc_vs_clean_heldout": 0.9413373019810166,
+        "one_class_svm_auc_vs_clean_heldout": 0.9715826305519728,
+        "robust_z_auc_vs_clean_heldout": 0.9979619009822402
+      },
+      "dropout_gap:15min": {
+        "n": 147,
+        "rules_recall": 0.06802721088435375,
+        "isolation_forest_recall": 0.5102040816326531,
+        "lof_recall": 0.02040816326530612,
+        "one_class_svm_recall": 0.3401360544217687,
+        "robust_z_recall": 0.02040816326530612,
+        "isolation_forest_auc_vs_clean_heldout": 0.9835670988308013,
+        "lof_auc_vs_clean_heldout": 0.8998865425721831,
+        "one_class_svm_auc_vs_clean_heldout": 0.44052731718741667,
+        "robust_z_auc_vs_clean_heldout": 0.8185412789979569
+      },
+      "dropout_gap:30min": {
+        "n": 146,
+        "rules_recall": 0.10273972602739725,
+        "isolation_forest_recall": 0.678082191780822,
+        "lof_recall": 0.0273972602739726,
+        "one_class_svm_recall": 0.4520547945205479,
+        "robust_z_recall": 0.0410958904109589,
+        "isolation_forest_auc_vs_clean_heldout": 0.990428355715872,
+        "lof_auc_vs_clean_heldout": 0.913358305006884,
+        "one_class_svm_auc_vs_clean_heldout": 0.6021930855827999,
+        "robust_z_auc_vs_clean_heldout": 0.8352339803225749
+      },
+      "dropout_gap:60min": {
+        "n": 141,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 0.7872340425531915,
+        "lof_recall": 0.04964539007092199,
+        "one_class_svm_recall": 0.6382978723404256,
+        "robust_z_recall": 0.0851063829787234,
+        "isolation_forest_auc_vs_clean_heldout": 0.9938445148574488,
+        "lof_auc_vs_clean_heldout": 0.9222515179725558,
+        "one_class_svm_auc_vs_clean_heldout": 0.75125079249813,
+        "robust_z_auc_vs_clean_heldout": 0.860562478406405
+      },
+      "dropout_gap:120min": {
+        "n": 132,
+        "rules_recall": 1.0,
+        "isolation_forest_recall": 0.8409090909090909,
+        "lof_recall": 0.03787878787878788,
+        "one_class_svm_recall": 0.7424242424242424,
+        "robust_z_recall": 0.09090909090909091,
+        "isolation_forest_auc_vs_clean_heldout": 0.9948789412129029,
+        "lof_auc_vs_clean_heldout": 0.9363349237989579,
+        "one_class_svm_auc_vs_clean_heldout": 0.9171329827694547,
+        "robust_z_auc_vs_clean_heldout": 0.8814046306902741
+      }
+    }
+  },
+  "threshold_sweep": {
+    "isolation_forest": [
+      {
+        "target_train_rate": 0.001,
+        "heldout_flag_rate": 0.0006151403909117968,
+        "pooled_injected_recall": 0.23964497041420119,
+        "severe_only_injected_recall": 0.3917525773195876
+      },
+      {
+        "target_train_rate": 0.003,
+        "heldout_flag_rate": 0.0023216588947316203,
+        "pooled_injected_recall": 0.4234995773457312,
+        "severe_only_injected_recall": 0.5274914089347079
+      },
+      {
+        "target_train_rate": 0.01,
+        "heldout_flag_rate": 0.012203591626153388,
+        "pooled_injected_recall": 0.7447168216398986,
+        "severe_only_injected_recall": 0.8316151202749141
+      },
+      {
+        "target_train_rate": 0.03,
+        "heldout_flag_rate": 0.03506300228197242,
+        "pooled_injected_recall": 0.8922231614539307,
+        "severe_only_injected_recall": 1.0
+      },
+      {
+        "target_train_rate": 0.05,
+        "heldout_flag_rate": 0.05268379799583292,
+        "pooled_injected_recall": 0.9480135249366018,
+        "severe_only_injected_recall": 1.0
+      }
+    ],
+    "lof": [
+      {
+        "target_train_rate": 0.001,
+        "heldout_flag_rate": 0.004246453021133049,
+        "pooled_injected_recall": 0.0,
+        "severe_only_injected_recall": 0.0
+      },
+      {
+        "target_train_rate": 0.003,
+        "heldout_flag_rate": 0.006865760492112313,
+        "pooled_injected_recall": 0.0,
+        "severe_only_injected_recall": 0.0
+      },
+      {
+        "target_train_rate": 0.01,
+        "heldout_flag_rate": 0.016112709594205774,
+        "pooled_injected_recall": 0.26162299239222314,
+        "severe_only_injected_recall": 0.2663230240549828
+      },
+      {
+        "target_train_rate": 0.03,
+        "heldout_flag_rate": 0.054926083936898504,
+        "pooled_injected_recall": 0.6487743026204564,
+        "severe_only_injected_recall": 0.8127147766323024
+      },
+      {
+        "target_train_rate": 0.05,
+        "heldout_flag_rate": 0.09318384760392896,
+        "pooled_injected_recall": 0.8055790363482671,
+        "severe_only_injected_recall": 0.9312714776632303
+      }
+    ],
+    "one_class_svm": [
+      {
+        "target_train_rate": 0.001,
+        "heldout_flag_rate": 0.001349340212322651,
+        "pooled_injected_recall": 0.5067624683009299,
+        "severe_only_injected_recall": 0.6116838487972509
+      },
+      {
+        "target_train_rate": 0.003,
+        "heldout_flag_rate": 0.0040480206369679535,
+        "pooled_injected_recall": 0.573541842772612,
+        "severe_only_injected_recall": 0.6769759450171822
+      },
+      {
+        "target_train_rate": 0.01,
+        "heldout_flag_rate": 0.022264113503323742,
+        "pooled_injected_recall": 0.7688081149619611,
+        "severe_only_injected_recall": 0.9192439862542955
+      },
+      {
+        "target_train_rate": 0.03,
+        "heldout_flag_rate": 0.04764361543803949,
+        "pooled_injected_recall": 0.7810650887573964,
+        "severe_only_injected_recall": 0.9243986254295533
+      },
+      {
+        "target_train_rate": 0.05,
+        "heldout_flag_rate": 0.08094056950094256,
+        "pooled_injected_recall": 0.7878275570583263,
+        "severe_only_injected_recall": 0.9261168384879725
+      }
+    ],
+    "robust_z": [
+      {
+        "target_train_rate": 0.001,
+        "heldout_flag_rate": 0.0018057346959023713,
+        "pooled_injected_recall": 0.30388841927303467,
+        "severe_only_injected_recall": 0.4536082474226804
+      },
+      {
+        "target_train_rate": 0.003,
+        "heldout_flag_rate": 0.0040480206369679535,
+        "pooled_injected_recall": 0.31741335587489433,
+        "severe_only_injected_recall": 0.5017182130584192
+      },
+      {
+        "target_train_rate": 0.01,
+        "heldout_flag_rate": 0.015080861196547276,
+        "pooled_injected_recall": 0.3355874894336433,
+        "severe_only_injected_recall": 0.5360824742268041
+      },
+      {
+        "target_train_rate": 0.03,
+        "heldout_flag_rate": 0.04796110725270364,
+        "pooled_injected_recall": 0.3892645815722739,
+        "severe_only_injected_recall": 0.5859106529209622
+      },
+      {
+        "target_train_rate": 0.05,
+        "heldout_flag_rate": 0.06316102787974998,
+        "pooled_injected_recall": 0.45731191885038036,
+        "severe_only_injected_recall": 0.5962199312714777
+      }
+    ]
+  },
+  "feature_ablation_isolation_forest": {
+    "full_6": {
+      "features": [
+        "log_dt_s",
+        "implied_kn",
+        "sog_kn",
+        "abs_sog_delta",
+        "cog_change_deg",
+        "mismatch_kn"
+      ],
+      "heldout_flag_rate": 0.012203591626153388,
+      "pooled_injected_recall": 0.7447168216398986,
+      "injected_recall_by_kind": {
+        "position_jump": 1.0,
+        "sog_spike": 0.9966666666666667,
+        "course_flip": 0.28,
+        "dropout_gap": 0.6996466431095406
+      }
+    },
+    "no_course": {
+      "features": [
+        "log_dt_s",
+        "implied_kn",
+        "sog_kn",
+        "abs_sog_delta",
+        "mismatch_kn"
+      ],
+      "heldout_flag_rate": 0.010635975791249131,
+      "pooled_injected_recall": 0.7066779374471682,
+      "injected_recall_by_kind": {
+        "position_jump": 1.0,
+        "sog_spike": 1.0,
+        "course_flip": 0.06,
+        "dropout_gap": 0.7703180212014135
+      }
+    },
+    "no_dt": {
+      "features": [
+        "implied_kn",
+        "sog_kn",
+        "abs_sog_delta",
+        "cog_change_deg",
+        "mismatch_kn"
+      ],
+      "heldout_flag_rate": 0.013929953368389722,
+      "pooled_injected_recall": 0.6568047337278107,
+      "injected_recall_by_kind": {
+        "position_jump": 1.0,
+        "sog_spike": 0.9766666666666667,
+        "course_flip": 0.2683333333333333,
+        "dropout_gap": 0.3657243816254417
+      }
+    },
+    "kinematics_only": {
+      "features": [
+        "log_dt_s",
+        "implied_kn",
+        "mismatch_kn"
+      ],
+      "heldout_flag_rate": 0.008016668320269867,
+      "pooled_injected_recall": 0.7109044801352493,
+      "injected_recall_by_kind": {
+        "position_jump": 1.0,
+        "sog_spike": 0.8383333333333334,
+        "course_flip": 0.02666666666666667,
+        "dropout_gap": 0.9946996466431095
+      }
+    },
+    "speed_only": {
+      "features": [
+        "sog_kn",
+        "abs_sog_delta"
+      ],
+      "heldout_flag_rate": 0.013850580414723684,
+      "pooled_injected_recall": 0.3706677937447168,
+      "injected_recall_by_kind": {
+        "position_jump": 0.11333333333333333,
+        "sog_spike": 0.9983333333333333,
+        "course_flip": 0.11333333333333333,
+        "dropout_gap": 0.2508833922261484
+      }
+    },
+    "implied_mismatch_only": {
+      "features": [
+        "implied_kn",
+        "mismatch_kn"
+      ],
+      "heldout_flag_rate": 0.0077785494592717535,
+      "pooled_injected_recall": 0.5566356720202874,
+      "injected_recall_by_kind": {
+        "position_jump": 1.0,
+        "sog_spike": 0.8983333333333333,
+        "course_flip": 0.05333333333333334,
+        "dropout_gap": 0.2579505300353357
+      }
+    }
+  },
+  "rule_threshold_ablation": {
+    "defaults": {
+      "heldout_flag_rate": 0.002520091278896716,
+      "heldout_flagged": 127,
+      "pooled_injected_recall": 0.6424344885883347,
+      "severe_only_injected_recall": 1.0
+    },
+    "gap_30min": {
+      "heldout_flag_rate": 0.003016172239309455,
+      "heldout_flagged": 152,
+      "pooled_injected_recall": 0.6982248520710059,
+      "severe_only_injected_recall": 1.0
+    },
+    "gap_60min": {
+      "heldout_flag_rate": 0.0020438535569004862,
+      "heldout_flagged": 103,
+      "pooled_injected_recall": 0.6407438715131023,
+      "severe_only_injected_recall": 1.0
+    },
+    "gap_90min": {
+      "heldout_flag_rate": 0.0016668320269868043,
+      "heldout_flagged": 84,
+      "pooled_injected_recall": 0.5819949281487743,
+      "severe_only_injected_recall": 1.0
+    },
+    "mismatch_8kn": {
+      "heldout_flag_rate": 0.002837583093560869,
+      "heldout_flagged": 143,
+      "pooled_injected_recall": 0.6424344885883347,
+      "severe_only_injected_recall": 1.0
+    },
+    "mismatch_16kn": {
+      "heldout_flag_rate": 0.0024407183252306776,
+      "heldout_flagged": 123,
+      "pooled_injected_recall": 0.6415891800507185,
+      "severe_only_injected_recall": 1.0
+    },
+    "heading_50deg": {
+      "heldout_flag_rate": 0.003413037007639647,
+      "heldout_flagged": 172,
+      "pooled_injected_recall": 0.7011834319526628,
+      "severe_only_injected_recall": 1.0
+    },
+    "heading_90deg": {
+      "heldout_flag_rate": 0.0019843238416509573,
+      "heldout_flagged": 100,
+      "pooled_injected_recall": 0.6369399830938293,
+      "severe_only_injected_recall": 1.0
+    },
+    "speed_jump_5kn": {
+      "heldout_flag_rate": 0.002837583093560869,
+      "heldout_flagged": 143,
+      "pooled_injected_recall": 0.7041420118343196,
+      "severe_only_injected_recall": 1.0
+    },
+    "speed_jump_11kn": {
+      "heldout_flag_rate": 0.002460561563647187,
+      "heldout_flagged": 124,
+      "pooled_injected_recall": 0.5828402366863905,
+      "severe_only_injected_recall": 1.0
+    }
+  },
+  "error_analysis": {
+    "note": "No ground truth: categories are heuristic candidate benign explanations for flags, not verified false positives. Held-out vessels only.",
+    "rules": {
+      "flagged": 127,
+      "by_category": {
+        "sharp_turn_underway": 48,
+        "long_gap_stationary": 40,
+        "long_gap_underway": 23,
+        "kinematic_inconsistency": 9,
+        "high_speed_transit": 4,
+        "speed_change_underway": 3
+      },
+      "by_ship_type": {
+        "Pleasure": 45,
+        "Undefined": 15,
+        "Sailing": 13,
+        "Passenger": 13,
+        "Cargo": 12,
+        "Port tender": 8,
+        "Fishing": 5,
+        "HSC": 4
+      },
+      "by_type_of_mobile": {
+        "Class B": 69,
+        "Class A": 58
+      },
+      "by_hour_utc": {
+        "0": 1,
+        "1": 5,
+        "2": 3,
+        "3": 3,
+        "4": 11,
+        "5": 7,
+        "6": 3,
+        "7": 8,
+        "8": 13,
+        "9": 10,
+        "10": 7,
+        "11": 2,
+        "12": 1,
+        "13": 14,
+        "14": 6,
+        "15": 5,
+        "16": 7,
+        "17": 2,
+        "18": 4,
+        "19": 5,
+        "20": 2,
+        "21": 4,
+        "22": 3,
+        "23": 1
+      }
+    },
+    "isolation_forest": {
+      "flagged": 615,
+      "by_category": {
+        "other": 228,
+        "low_speed_manoeuvre_or_jitter": 156,
+        "high_speed_transit": 117,
+        "sharp_turn_underway": 80,
+        "long_gap_underway": 18,
+        "kinematic_inconsistency": 9,
+        "long_gap_stationary": 5,
+        "speed_change_underway": 2
+      },
+      "by_ship_type": {
+        "Passenger": 131,
+        "HSC": 124,
+        "Sailing": 115,
+        "Pleasure": 68,
+        "SAR": 44,
+        "Cargo": 35,
+        "Fishing": 27,
+        "Port tender": 26
+      },
+      "by_type_of_mobile": {
+        "Class A": 358,
+        "Class B": 257
+      },
+      "by_hour_utc": {
+        "0": 3,
+        "1": 8,
+        "2": 6,
+        "3": 11,
+        "4": 25,
+        "5": 21,
+        "6": 41,
+        "7": 42,
+        "8": 40,
+        "9": 49,
+        "10": 40,
+        "11": 49,
+        "12": 15,
+        "13": 67,
+        "14": 43,
+        "15": 27,
+        "16": 31,
+        "17": 31,
+        "18": 33,
+        "19": 15,
+        "20": 5,
+        "21": 7,
+        "22": 3,
+        "23": 3
+      },
+      "overlap_with_rules": {
+        "both": 67,
+        "this_detector_only": 548,
+        "rules_only": 60,
+        "jaccard": 0.09925925925925926
+      }
+    },
+    "lof": {
+      "flagged": 812,
+      "by_category": {
+        "low_speed_manoeuvre_or_jitter": 809,
+        "kinematic_inconsistency": 2,
+        "high_speed_transit": 1
+      },
+      "by_ship_type": {
+        "Sailing": 289,
+        "Pleasure": 199,
+        "Other": 162,
+        "Fishing": 85,
+        "Undefined": 21,
+        "Military": 21,
+        "Passenger": 17,
+        "Tug": 5
+      },
+      "by_type_of_mobile": {
+        "Class B": 553,
+        "Class A": 259
+      },
+      "by_hour_utc": {
+        "0": 33,
+        "1": 34,
+        "2": 45,
+        "3": 42,
+        "4": 28,
+        "5": 34,
+        "6": 26,
+        "7": 31,
+        "8": 38,
+        "9": 37,
+        "10": 44,
+        "11": 24,
+        "12": 45,
+        "13": 37,
+        "14": 37,
+        "15": 47,
+        "16": 34,
+        "17": 28,
+        "18": 28,
+        "19": 28,
+        "20": 30,
+        "21": 24,
+        "22": 31,
+        "23": 27
+      },
+      "overlap_with_rules": {
+        "both": 2,
+        "this_detector_only": 810,
+        "rules_only": 125,
+        "jaccard": 0.0021344717182497333
+      }
+    },
+    "one_class_svm": {
+      "flagged": 1122,
+      "by_category": {
+        "high_speed_transit": 445,
+        "low_speed_manoeuvre_or_jitter": 282,
+        "other": 282,
+        "sharp_turn_underway": 65,
+        "long_gap_underway": 20,
+        "long_gap_stationary": 16,
+        "kinematic_inconsistency": 9,
+        "speed_change_underway": 3
+      },
+      "by_ship_type": {
+        "HSC": 452,
+        "Sailing": 172,
+        "Passenger": 145,
+        "Pleasure": 96,
+        "SAR": 62,
+        "Cargo": 49,
+        "Fishing": 39,
+        "Undefined": 28
+      },
+      "by_type_of_mobile": {
+        "Class A": 763,
+        "Class B": 359
+      },
+      "by_hour_utc": {
+        "0": 10,
+        "1": 19,
+        "2": 14,
+        "3": 22,
+        "4": 35,
+        "5": 27,
+        "6": 63,
+        "7": 97,
+        "8": 49,
+        "9": 93,
+        "10": 104,
+        "11": 56,
+        "12": 26,
+        "13": 101,
+        "14": 86,
+        "15": 39,
+        "16": 71,
+        "17": 99,
+        "18": 43,
+        "19": 27,
+        "20": 9,
+        "21": 10,
+        "22": 11,
+        "23": 11
+      },
+      "overlap_with_rules": {
+        "both": 80,
+        "this_detector_only": 1042,
+        "rules_only": 47,
+        "jaccard": 0.06843455945252352
+      }
+    },
+    "robust_z": {
+      "flagged": 760,
+      "by_category": {
+        "low_speed_manoeuvre_or_jitter": 563,
+        "high_speed_transit": 186,
+        "sharp_turn_underway": 6,
+        "kinematic_inconsistency": 2,
+        "long_gap_stationary": 2,
+        "long_gap_underway": 1
+      },
+      "by_ship_type": {
+        "Fishing": 251,
+        "HSC": 204,
+        "Other": 100,
+        "Pleasure": 45,
+        "SAR": 33,
+        "Port tender": 32,
+        "Passenger": 30,
+        "Military": 25
+      },
+      "by_type_of_mobile": {
+        "Class A": 657,
+        "Class B": 103
+      },
+      "by_hour_utc": {
+        "0": 22,
+        "1": 19,
+        "2": 11,
+        "3": 26,
+        "4": 19,
+        "5": 35,
+        "6": 41,
+        "7": 56,
+        "8": 26,
+        "9": 24,
+        "10": 21,
+        "11": 27,
+        "12": 27,
+        "13": 60,
+        "14": 37,
+        "15": 26,
+        "16": 53,
+        "17": 70,
+        "18": 39,
+        "19": 32,
+        "20": 26,
+        "21": 20,
+        "22": 23,
+        "23": 20
+      },
+      "overlap_with_rules": {
+        "both": 5,
+        "this_detector_only": 755,
+        "rules_only": 122,
+        "jaccard": 0.005668934240362812
+      }
+    },
+    "missed_injections_by_cell": {
+      "rules": {
+        "sog_spike:+3kn": 148,
+        "course_flip:+30deg": 148,
+        "sog_spike:+6kn": 144,
+        "course_flip:+60deg": 137,
+        "dropout_gap:15min": 137,
+        "dropout_gap:30min": 131,
+        "sog_spike:+10kn": 1
+      },
+      "isolation_forest": {
+        "course_flip:+30deg": 129,
+        "course_flip:+60deg": 119,
+        "course_flip:+120deg": 107,
+        "course_flip:+180deg": 77,
+        "dropout_gap:15min": 72,
+        "dropout_gap:30min": 47,
+        "dropout_gap:60min": 30,
+        "dropout_gap:120min": 21,
+        "sog_spike:+3kn": 2
+      },
+      "lof": {
+        "sog_spike:+3kn": 150,
+        "sog_spike:+6kn": 150,
+        "sog_spike:+10kn": 150,
+        "sog_spike:+15kn": 150,
+        "course_flip:+30deg": 150,
+        "course_flip:+180deg": 150,
+        "course_flip:+120deg": 149,
+        "course_flip:+60deg": 148,
+        "dropout_gap:15min": 144,
+        "dropout_gap:30min": 142,
+        "dropout_gap:60min": 134,
+        "dropout_gap:120min": 127,
+        "position_jump:2.2km": 3
+      },
+      "one_class_svm": {
+        "course_flip:+30deg": 136,
+        "course_flip:+60deg": 99,
+        "dropout_gap:15min": 97,
+        "dropout_gap:30min": 80,
+        "dropout_gap:60min": 51,
+        "course_flip:+120deg": 37,
+        "dropout_gap:120min": 34,
+        "course_flip:+180deg": 13
+      },
+      "robust_z": {
+        "sog_spike:+3kn": 148,
+        "sog_spike:+6kn": 148,
+        "sog_spike:+10kn": 148,
+        "sog_spike:+15kn": 148,
+        "course_flip:+30deg": 148,
+        "course_flip:+60deg": 148,
+        "course_flip:+120deg": 148,
+        "dropout_gap:15min": 144,
+        "dropout_gap:30min": 140,
+        "dropout_gap:60min": 129,
+        "dropout_gap:120min": 120,
+        "course_flip:+180deg": 2,
+        "position_jump:2.2km": 1
+      }
+    }
+  },
+  "behaviour_clustering": {
+    "k_sweep": {
+      "2": {
+        "silhouette": 0.501960738564674,
+        "inertia": 965.2137406554186,
+        "sizes": [
+          132,
+          62
+        ]
+      },
+      "3": {
+        "silhouette": 0.4867851321914633,
+        "inertia": 689.9853892021218,
+        "sizes": [
+          122,
+          53,
+          19
+        ]
+      },
+      "4": {
+        "silhouette": 0.5218926744479483,
+        "inertia": 500.79582474364247,
+        "sizes": [
+          97,
+          49,
+          29,
+          19
+        ]
+      },
+      "5": {
+        "silhouette": 0.5204216344045723,
+        "inertia": 375.53735294338804,
+        "sizes": [
+          95,
+          49,
+          30,
+          19,
+          1
+        ]
+      },
+      "6": {
+        "silhouette": 0.5070799927429025,
+        "inertia": 314.37748331302305,
+        "sizes": [
+          94,
+          29,
+          27,
+          24,
+          19,
+          1
+        ]
+      }
+    },
+    "chosen_k": 4,
+    "seed_stability_ari": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "profiles": [
+      {
+        "cluster": 0,
+        "n_vessels": 97,
+        "feature_medians": {
+          "log_n_pings": 6.173786103901937,
+          "frac_stationary": 1.0,
+          "median_sog_underway_kn": 0.0,
+          "p90_sog_kn": 0.0,
+          "log_track_distance_km": 0.44877128858828397,
+          "dwell_hours": 23.938333333333333,
+          "median_dt_s": 159.0,
+          "lat_extent_deg": 9.70000000037885e-05,
+          "lon_extent_deg": 0.0001239999999995689
+        },
+        "ship_types": {
+          "Pleasure": 35,
+          "Sailing": 25,
+          "Fishing": 20,
+          "Other": 5,
+          "Military": 4
+        },
+        "median_dwell_hours": 23.938333333333333
+      },
+      {
+        "cluster": 1,
+        "n_vessels": 19,
+        "feature_medians": {
+          "log_n_pings": 6.731018100482083,
+          "frac_stationary": 0.0,
+          "median_sog_underway_kn": 12.5,
+          "p90_sog_kn": 12.8,
+          "log_track_distance_km": 5.8320729577797366,
+          "dwell_hours": 0.0,
+          "median_dt_s": 60.0,
+          "lat_extent_deg": 1.5418609999999973,
+          "lon_extent_deg": 3.8128070000000003
+        },
+        "ship_types": {
+          "Cargo": 10,
+          "Tanker": 4,
+          "Passenger": 2,
+          "HSC": 1,
+          "Other": 1
+        },
+        "median_dwell_hours": 0.0
+      },
+      {
+        "cluster": 2,
+        "n_vessels": 49,
+        "feature_medians": {
+          "log_n_pings": 6.089044875446846,
+          "frac_stationary": 0.25333333333333335,
+          "median_sog_underway_kn": 6.9,
+          "p90_sog_kn": 6.980000000000001,
+          "log_track_distance_km": 4.02541278909834,
+          "dwell_hours": 2.74,
+          "median_dt_s": 64.0,
+          "lat_extent_deg": 0.15255400000000208,
+          "lon_extent_deg": 0.30123199999999883
+        },
+        "ship_types": {
+          "Sailing": 14,
+          "Passenger": 8,
+          "Cargo": 6,
+          "Pleasure": 5,
+          "Fishing": 4
+        },
+        "median_dwell_hours": 2.74
+      },
+      {
+        "cluster": 3,
+        "n_vessels": 29,
+        "feature_medians": {
+          "log_n_pings": 3.713572066704308,
+          "frac_stationary": 1.0,
+          "median_sog_underway_kn": 0.0,
+          "p90_sog_kn": 0.0,
+          "log_track_distance_km": 0.04490286020890802,
+          "dwell_hours": 2.1508333333333334,
+          "median_dt_s": 181.0,
+          "lat_extent_deg": 6.49999999993156e-05,
+          "lon_extent_deg": 9.199999999864872e-05
+        },
+        "ship_types": {
+          "Sailing": 9,
+          "Pleasure": 9,
+          "Undefined": 3,
+          "Cargo": 3,
+          "Tug": 2
+        },
+        "median_dwell_hours": 2.1508333333333334
+      }
+    ],
+    "feature_names": [
+      "log_n_pings",
+      "frac_stationary",
+      "median_sog_underway_kn",
+      "p90_sog_kn",
+      "log_track_distance_km",
+      "dwell_hours",
+      "median_dt_s",
+      "lat_extent_deg",
+      "lon_extent_deg"
+    ],
+    "note": "KMeans on standardised vessel-level behaviour features, all vessels; descriptive segmentation of one day, not a validated taxonomy."
+  },
+  "bootstrap": {
+    "heldout_flag_rates_vessel_cluster_bootstrap": {
+      "rules": {
+        "estimate": 0.002520091278896716,
+        "ci95": [
+          0.0015136446809969465,
+          0.0037703862221099044
+        ]
+      },
+      "isolation_forest": {
+        "estimate": 0.012203591626153388,
+        "ci95": [
+          0.006721523736272306,
+          0.018744392456917933
+        ]
+      },
+      "lof": {
+        "estimate": 0.016112709594205774,
+        "ci95": [
+          0.010506480772649995,
+          0.023470852517826473
+        ]
+      },
+      "one_class_svm": {
+        "estimate": 0.022264113503323742,
+        "ci95": [
+          0.009731645222931361,
+          0.04374610671560718
+        ]
+      },
+      "robust_z": {
+        "estimate": 0.015080861196547276,
+        "ci95": [
+          0.00646061084187986,
+          0.024875422295671624
+        ]
+      },
+      "isolation_forest_minus_rules": {
+        "estimate": 0.009683500347256672,
+        "ci95": [
+          0.004662581235623509,
+          0.015788664118488956
+        ]
+      },
+      "lof_minus_rules": {
+        "estimate": 0.013592618315309057,
+        "ci95": [
+          0.007666307351963136,
+          0.021077254512805666
+        ]
+      },
+      "one_class_svm_minus_rules": {
+        "estimate": 0.019744022224427026,
+        "ci95": [
+          0.007781645690188284,
+          0.04088738788126252
+        ]
+      },
+      "robust_z_minus_rules": {
+        "estimate": 0.012560769917650559,
+        "ci95": [
+          0.004058174446366613,
+          0.022325912157290292
+        ]
+      }
+    },
+    "note": "1000 resamples of held-out vessels (cluster bootstrap); recall CIs are paired bootstrap over injections (see baselines.pooled_injected_recall)."
+  },
+  "limits": [
+    "One day, Danish waters, ~4% vessel subsample (194 vessels).",
+    "No anomaly ground truth: real-segment flag rates are not precision/recall; error-analysis categories are heuristic.",
+    "Injected faults are stylised single-ping/gap faults; recall on them does not estimate real-world detection performance.",
+    "LOF/One-Class SVM are trained on subsampled train segments (see per-detector notes); thresholds are calibrated to a matched 1% train flag rate.",
+    "Clustering describes one day of behaviour; labels are not validated vessel classes."
+  ]
+}

@@ -1,0 +1,8 @@
+# Pinned dependencies for the real-data / advanced pipeline and tests.
+# The synthetic prototype (marine_mobility.py, evaluate.py) is stdlib-only.
+# Versions are the exact ones used for the committed advanced results
+# (Python 3.12.3); see results/advanced_results.json "meta".
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+pytest==9.2.0
