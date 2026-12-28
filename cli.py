@@ -9,6 +9,7 @@ v2 pipeline. Examples::
     marine-mobility real
     marine-mobility advanced --seed 42
     marine-mobility v2 --config config.example.json --log-level DEBUG
+    marine-mobility cross-day --quick
     marine-mobility test
 """
 from __future__ import annotations
@@ -73,6 +74,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quick", action="store_true",
                    help="smaller CV/injection sizes for a smoke run")
 
+    p = sub.add_parser("cross-day",
+                       help="second-day generalisation, stronger models, "
+                            "calibration/conformal, latency profiling")
+    p.add_argument("--sample-a", default=None)
+    p.add_argument("--sample-b", default=None)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--quick", action="store_true",
+                   help="smaller injection/latency sizes for a smoke run")
+
     sub.add_parser("test", help="run the pytest suite")
     return parser
 
@@ -127,6 +137,15 @@ def main(argv: list[str] | None = None) -> int:
             extra += ["--quick"]
         extra += ["--log-level", args.log_level]
         return _run_script("run_v2_analysis.py", extra)
+    if args.command == "cross-day":
+        extra = ["--seed", str(args.seed), "--log-level", args.log_level]
+        if args.sample_a:
+            extra += ["--sample-a", args.sample_a]
+        if args.sample_b:
+            extra += ["--sample-b", args.sample_b]
+        if args.quick:
+            extra += ["--quick"]
+        return _run_script("run_cross_day_analysis.py", extra)
     if args.command == "test":
         return subprocess.call([sys.executable, "-m", "pytest", "-q"])
     return 2  # pragma: no cover

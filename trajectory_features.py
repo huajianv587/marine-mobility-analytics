@@ -328,6 +328,60 @@ def fit_supervised(X_clean: np.ndarray, X_injected: np.ndarray,
             f"standardised linear model; {len(X_neg)} clean + "
             f"{len(X_injected)} injected train segments")
         score_fn = lambda Z: model.predict_proba(Z)[:, 1]  # noqa: E731
+    elif kind == "hgb_deep":
+        # Deeper/slower HGB variant: more leaves, lower learning rate,
+        # L2 regularisation. Same data and calibration as "hgb", so any
+        # difference is capacity/regularisation, not extra information.
+        from sklearn.ensemble import HistGradientBoostingClassifier
+
+        model = HistGradientBoostingClassifier(
+            max_iter=500, learning_rate=0.04, max_leaf_nodes=63,
+            min_samples_leaf=20, l2_regularization=1.0,
+            class_weight="balanced", early_stopping=True,
+            validation_fraction=0.1, n_iter_no_change=30,
+            random_state=cfg.seed)
+        name, note = "hist_gradient_boosting_deep", (
+            f"HGB 500 iters, lr=0.04, leaves=63, L2=1.0, balanced; "
+            f"{len(X_neg)} clean + {len(X_injected)} injected train segments")
+        score_fn = lambda Z: model.predict_proba(Z)[:, 1]  # noqa: E731
+    elif kind in ("extra_trees", "random_forest"):
+        from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+
+        cls = (ExtraTreesClassifier if kind == "extra_trees"
+               else RandomForestClassifier)
+        model = cls(n_estimators=400, min_samples_leaf=2,
+                    class_weight="balanced_subsample", n_jobs=2,
+                    random_state=cfg.seed)
+        name = kind
+        note = (f"{cls.__name__} 400 trees, min_samples_leaf=2, "
+                f"balanced; {len(X_neg)} clean + {len(X_injected)} "
+                f"injected train segments")
+        score_fn = lambda Z: model.predict_proba(Z)[:, 1]  # noqa: E731
+    elif kind == "mlp":
+        from sklearn.neural_network import MLPClassifier
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
+
+        # MLPClassifier has no class_weight; balance by oversampling
+        # the injected rows to the clean count (seeded, train only).
+        rng = np.random.default_rng(cfg.seed)
+        if len(X_injected) < len(X_neg):
+            extra = rng.choice(len(X_injected),
+                               len(X_neg) - len(X_injected), replace=True)
+            X = np.vstack([X, X_injected[extra]])
+            y = np.concatenate([y, np.ones(len(extra))])
+        model = make_pipeline(
+            StandardScaler(),
+            MLPClassifier(hidden_layer_sizes=(128, 64), alpha=1e-3,
+                          batch_size=256, learning_rate_init=1e-3,
+                          max_iter=60, early_stopping=True,
+                          validation_fraction=0.1,
+                          random_state=cfg.seed))
+        name, note = "mlp_classifier", (
+            f"MLP (128, 64) standardised, injected oversampled to "
+            f"balance; {len(X_neg)} clean + {len(X_injected)} injected "
+            f"train segments")
+        score_fn = lambda Z: model.predict_proba(Z)[:, 1]  # noqa: E731
     else:
         raise ValueError(f"unknown supervised kind {kind!r}")
     model.fit(X, y)

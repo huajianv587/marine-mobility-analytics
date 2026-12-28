@@ -48,6 +48,9 @@ py-modules = [
     "run_real_analysis",
     "run_advanced_analysis",
     "run_v2_analysis",
+    "run_cross_day_analysis",
+    "calibration",
+    "latency",
 ]
 
 [tool.pytest.ini_options]
@@ -65,6 +68,7 @@ ignore = ["E501"]  # line length handled by formatter-style review, not CI
 [tool.ruff.lint.per-file-ignores]
 # Thread caps must be set before numpy/scikit-learn load OpenMP.
 "run_v2_analysis.py" = ["E402"]
+"run_cross_day_analysis.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"

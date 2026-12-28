@@ -49,3 +49,14 @@ def test_advanced_delegation(monkeypatch):
     assert cli.main(["advanced", "--seed", "1"]) == 0
     assert calls[0][0] == "run_advanced_analysis.py"
     assert calls[0][1][:2] == ["--seed", "1"]
+
+
+def test_cross_day_delegation(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli, "_run_script",
+                        lambda script, extra: calls.append((script, extra)) or 0)
+    assert cli.main(["cross-day", "--quick", "--seed", "3"]) == 0
+    assert calls[0][0] == "run_cross_day_analysis.py"
+    assert "--quick" in calls[0][1] and "--seed" in calls[0][1]
+    args = cli.build_parser().parse_args(["cross-day"])
+    assert args.command == "cross-day" and args.seed == 42
